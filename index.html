@@ -333,9 +333,15 @@ async function ask(msgs,sys,prov,key,im,web){
  /* Cloudflare Worker transport (Groq + Gemini only, text only). Always resolves or throws; 60s timeout so loading never hangs. */
  const viaCF=async(pv,k,model,messages)=>{
   const ac=new AbortController(),to=setTimeout(()=>ac.abort(),60000);let r;
-  try{r=await fetch(cfUrl(),{method:'POST',headers:H,body:JSON.stringify({provider:pv,apiKey:k,model:model,messages:messages}),signal:ac.signal})}
+  try{r=await fetch(cfUrl(),{method:'POST',headers:H,body:JSON.stringify({provider:pv,apiKey:k,model:model,messages:messages,stream:!!window.__sth}),signal:ac.signal});window.__cfAc=ac}
   catch(e){throw Object.assign(Error(e&&e.name=='AbortError'?'Cloudflare Worker timed out after 60 seconds. Please try again.':'Cannot reach the Cloudflare Worker (connection failure or CORS blocked). Check your internet, the Worker URL, and that the Worker sends CORS headers for your site.'),{cfNet:true})}
   finally{clearTimeout(to)}
+  if(r.ok&&window.__sth&&(r.headers.get('content-type')||'').includes('text/event-stream')&&r.body){
+   const rd=r.body.getReader(),dc=new TextDecoder();let buf='',acc='',done=false;
+   try{while(!done){const{value,done:d}=await rd.read();if(d)break;buf+=dc.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+    for(const l of ls){if(!l.startsWith('data:'))continue;const p=l.slice(5).trim();if(p==='[DONE]'){done=true;break}try{const o=JSON.parse(p);if(o.t){acc+=o.t;const th=window.__sth,mb=th&&th.querySelector('.mb');if(mb){mb.innerHTML=md(acc);$('cw').scrollTop=1e9}}}catch(e){}}}}
+   catch(e){if(!acc)throw Object.assign(Error('Reply stopped.'),{cfNet:false})}
+   if(!acc.trim())throw Error('Empty AI response from '+PROV[pv].n+'.');return acc.trim()}
   const j=await r.json().catch(()=>null);
   if(!j)throw Object.assign(Error('Cloudflare Worker returned a non-JSON response (HTTP '+r.status+'). Check the Worker URL in Settings.'),{cfNet:true});
   if(!r.ok||j.success===false){
@@ -356,7 +362,7 @@ async function ask(msgs,sys,prov,key,im,web){
   if(le)throw le}
  if(prov=='gemini'){
   const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:h.map((m,i)=>({role:m.role=='assistant'?'model':'user',parts:i==last&&im?[{text:m.content},{inline_data:{mime_type:mt,data:b64}}]:[{text:m.content}]}))});
-  let err;for(const m of c.m){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{...H,'x-goog-api-key':key},body});
+  let err;for(const m of c.m){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{...H,'x-goog-api-key':key},body});
    if(r.status==404){err=Error('Model '+m+' not available');continue}
    const j=await J(r);const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(x=>x.text||'').join('');if(!t)throw Error(j.promptFeedback?'Blocked: '+(j.promptFeedback.blockReason||'safety'):'Empty response');return t}
   throw err}
@@ -367,14 +373,15 @@ const sysP=()=>`You are ${P().name}, a brilliant, warm, friendly AI assistant. Y
 CURRENT DATE & TIME (exact, from the user's device clock): ${nowStr()}. Use it for any question about the time, date, day or "today". You are built into the HEXA app, which IS connected to the internet: it can search the web live and open ANY website when the user says "open …" or "search …". NEVER say you cannot browse, search or open websites. If you lack fresh facts, answer briefly from what you know and invite the user to say "search …".`;
 function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=ev=>shrink(ev.target.result,1280,d=>{img=d;$('ipi').src=d;$('ipv').style.display='flex';toast('Image attached')});r.onerror=()=>toast('Could not read the image');r.readAsDataURL(f)}
 function rmImg(){img=null;$('ipv').style.display='none'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&busy&&window.__cfAc)try{window.__cfAc.abort()}catch(x){}});
 async function send(){
  const t=$('inp').value.trim();if((!t&&!img)||busy)return;const im=img;$('inp').value='';$('inp').style.height='';rmImg();tab('chat');
  addMsg('user',(im?'📷 ':'')+(t||'What do you see in this photo? Describe it in detail.'));
  if(!im&&browserCmd(t))return;
   let wq=null;if(!im){const sm=t.match(/^(?:hexa[, ]+)?(?:search|look ?up|google|research|find out|найди|поищи|खोजो|ढूंढो)\s+(?:the\s+)?(?:web|internet|online)?\s*(?:for|about)?\s*(.+)$/i);if(sm)wq=sm[1].trim();else if(P().web||needsWeb(t))wq=t}
- busy=true;setS(wq?'🔎 Searching the web…':'Thinking…','a','thinking');const th=addMsg('assistant','',false,true);
- try{let out=await askCtx(im,wq);if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
- catch(e){th.remove();addMsg('assistant','⚠️ '+e.message+'\n\nCheck your key in ⋮ → Settings, or switch to the Free provider.');log('ai error: '+e.message);setS('Error','r')}
+ busy=true;setS(wq?'🔎 Searching the web…':'Thinking…','a','thinking');const th=addMsg('assistant','',false,true);window.__sth=th;
+ try{let out=await askCtx(im,wq);if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}window.__sth=null;th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
+ catch(e){window.__sth=null;th.remove();addMsg('assistant','⚠️ '+e.message+'\n\nCheck your key in ⋮ → Settings, or switch to the Free provider.');log('ai error: '+e.message);setS('Error','r')}
  busy=false;if($('st').textContent!='Error')rdy();if(hfPend){const q=hfPend;hfPend=null;hfRun(q)}}
 function reply(t){addMsg('assistant',t);if(P().speak)speak(t)}
  
@@ -634,7 +641,7 @@ async function webAsk(prov,key,sys,h,q){
  try{
   if(prov=='free'){for(const m of['searchgpt','gemini-search']){try{const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:hd,body:JSON.stringify({model:m,messages:[{role:'system',content:sys},...h]}),signal:TO(45000)}),j=await r.json().catch(()=>({})),x=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(r.ok&&x){out=x;break}}catch(e){}}}
   else if(prov=='gemini'){const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:h.map(m=>({role:m.role=='assistant'?'model':'user',parts:[{text:m.content}]})),tools:[{google_search:{}}]});
-   for(const m of(mdl?[mdl]:['gemini-2.5-flash','gemini-2.0-flash'])){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{...hd,'x-goog-api-key':key},body,signal:TO(60000)}),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==404)continue;break}
+   for(const m of(mdl?[mdl]:['gemini-2.5-flash','gemini-2.0-flash'])){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{...hd,'x-goog-api-key':key},body,signal:TO(60000)}),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==404)continue;break}
     const c=(j.candidates||[])[0]||{},x=((c.content||{}).parts||[]).map(p=>p.text||'').join('').trim();if(x){out=x;src=((c.groundingMetadata||{}).groundingChunks||[]).map(g=>g.web).filter(Boolean);break}}}
   else if(prov=='openai'){const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{...hd,Authorization:'Bearer '+key},body:JSON.stringify({model:mdl||'gpt-4o-mini',instructions:sys,input:h.map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search_preview'}]}),signal:TO(60000)}),j=await r.json().catch(()=>({}));
    if(r.ok){const ms=(j.output||[]).filter(o=>o.type=='message');out=ms.map(o=>(o.content||[]).map(c=>c.text||'').join('')).join('\n').trim();src=ms.flatMap(o=>(o.content||[]).flatMap(c=>(c.annotations||[]).filter(a=>a.type=='url_citation').map(a=>({uri:a.url,title:a.title}))))}}
