@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sandeshn839-lgtm.github.io/sandesh-clone/sitemap.xml
