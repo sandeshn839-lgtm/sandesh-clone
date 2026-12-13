@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" translate="no" class="notranslate"><head><meta charset="UTF-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hexa AI - Your Personal AI Assistant</title>
-<meta name="description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
+<meta name="description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <link rel="icon" type="image/svg+xml" href="https://sandeshn839-lgtm.github.io/sandesh-clone/favicon.svg">
@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hexa AI">
 <meta property="og:title" content="Hexa AI - Your Personal AI Assistant">
-<meta property="og:description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
+<meta property="og:description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
 <meta property="og:url" content="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <meta property="og:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta property="og:image:alt" content="Hexa AI logo and the text Your smart AI assistant">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hexa AI - Your Personal AI Assistant">
-<meta name="twitter:description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
+<meta name="twitter:description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
 <meta name="twitter:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -158,6 +158,13 @@ table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:6px;borde
 
 
 #abg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s}#abg.on{opacity:.42}.ws,.mb,.wt{text-shadow:0 0 6px rgba(0,0,0,.9)}.ws{color:#cfe3ee}.vdim{position:absolute;inset:0;background:radial-gradient(circle at 50% 40%,rgba(var(--rgb),.1),rgba(0,0,0,.5) 80%)}#hud.vid #core{opacity:.35}
+
+/* v21 UI polish */
+.mb{line-height:1.65;overflow-wrap:anywhere}.mb pre{max-width:100%;overflow-x:auto}.mb table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.mb th,.mb td{padding:4px 8px;border:1px solid var(--bd)}
+.thk span{animation-duration:1s}
+select{max-width:100%;text-overflow:ellipsis}
+@media(max-width:640px){.mb{font-size:14px}.mw{max-width:100%}}
+@media(max-width:900px) and (min-width:641px){.mb{font-size:15px}}
 </style></head><body>
 <div id="hud" data-nosnippet><video id="abg" muted loop playsinline preload="auto"></video><div class="vdim"></div><div class="grid"></div><div id="core" data-s="idle"></div></div>
  
@@ -189,7 +196,7 @@ table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:6px;borde
     <textarea id="inp" rows="1" placeholder='Ask anything… "open YouTube", search the news, write Python code…' onkeydown="if(event.key=='Enter'&&!event.shiftKey){event.preventDefault();send()}" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,150)+'px'"></textarea>
     <div class="vb" id="vb"><i></i><i></i><i></i><i></i><i></i><i></i></div><button class="mic" id="mic" onclick="mic()" title="Voice">🎤</button><button class="snd" onclick="send()">➤</button></div>
    <input type="file" id="f1" accept="image/*" hidden onchange="pick(event)">
-   <div class="hint">⬡ HEXA AI · Voice input &amp; spoken replies · 22 languages · v20 Cloudflare AI · Live Web · Nepali Voice</div></div></div>
+   <div class="hint">⬡ HEXA AI · Voice input &amp; spoken replies · 22 languages · v21 auto language detection · website analysis Cloudflare AI · Live Web · Nepali Voice</div></div></div>
  
  <div class="vw" id="v-code"><h3>💻 WEBSITE &amp; CODE GENERATOR</h3><textarea class="in" id="cpt" rows="3" placeholder="e.g. A dark portfolio website with hero, project grid, contact form and smooth animations"></textarea>
   <div class="fl"><select class="in" id="cprov" style="width:auto"><option value="">AI: current (Settings)</option><option value="groq">Groq</option><option value="openai">OpenAI (ChatGPT)</option><option value="gemini">Google Gemini</option><option value="claude">Claude</option><option value="cloudflare">Cloudflare Workers AI</option></select><select class="in" id="cfm" style="width:auto"><option value="html">HTML + CSS + JS</option><option value="react">React (single-file HTML)</option><option value="tailwind">Tailwind site</option><option value="web3d">🧊 3D Website (Three.js) ⭐</option><option value="py">Python</option><option value="node">Node.js</option></select>
@@ -231,7 +238,7 @@ const fixModel=(pv,m)=>(pv=='groq'&&Object.prototype.hasOwnProperty.call(GROQ_LE
 /* 15 UI themes: name, accent, secondary, background */
 const TH=[['Cyberpunk Cyan','#00d4ff','#0055ee','#000510'],['Holographic Purple','#c77dff','#7b2ff7','#0a0414'],['Matrix Green','#00ff66','#008f3a','#000a04'],['Midnight Obsidian','#9aa7bd','#3d4a63','#05060a'],['Neon Sunset','#ff6b35','#ff2e93','#12040a'],['Deep Space Blue','#4d8dff','#1b2fd1','#02061a'],['Golden Titanium','#f5c542','#a87a10','#0e0a02'],['Emerald Frost','#3dffc4','#0a9b8a','#01100e'],['Crimson Plasma','#ff2255','#a3002b','#12020a'],['Arctic Ice','#a8e6ff','#4aa3df','#04101a'],['Vaporwave Pink','#ff71ce','#01cdfe','#100420'],['Solar Flare','#ffb000','#ff4500','#120600'],['Electric Violet','#8a5cff','#ff00e5','#07021a'],['Monolith Dark','#e6e6e6','#777777','#000000'],['Royal Amethyst','#b57bff','#5b2a9e','#0d0418']];
 const EL_F='21m00Tcm4TlvDq8ikWAM',EL_M='pNInz6obpgDQGcFmaJgB';
-let me=null,chats={},chatHistory=[],cid=null,lang='en-US',gender='female',rec=null,vT=null,vbT=null,lastCode='',busy=false,isReg=false,img=null,cs=null,au=null;
+let me=null,chats={},chatHistory=[],cid=null,lang='en-US',autoLang=true,siteData='',gender='female',rec=null,vT=null,vbT=null,lastCode='',busy=false,isReg=false,img=null,cs=null,au=null;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const G=()=>L('hx_g',{maint:false,note:''}),P=()=>L('hx_p_'+me,{prov:'free',keys:{},speak:true,name:'Hexa AI',el:{},theme:L('hx_theme',0)}),isAdmin=e=>ADMINS.includes(e);
 const log=m=>{const a=L('hx_log',[]);a.unshift({t:Date.now(),u:me||'-',m});W('hx_log',a.slice(0,200))};
@@ -282,7 +289,7 @@ function logout(){log('logout');const a=L('hx_accts',[]).filter(e=>e!==me);W('hx
  if(a.length)return enter(a[0]);me=null;appBg();$('app').classList.remove('vis');showAuth()}
  
 /* ---- APP SHELL ---- */
-function initApp(){const p=P();lang=p.lang||'hi-IN';$('lang').value=lang;theme(p.theme);chats=L('hx_c_'+me,{});$('av').textContent=me.slice(0,2).toUpperCase();$('un').textContent=isBoss(me)?'👑 Boss':me.split('@')[0];$('up').textContent=planTag()+me+(loginMethod()=='boss'?' ✓':'');$('brand').textContent=p.name.replace(' AI','').toUpperCase();
+function initApp(){const p=P();let sv=p.lang||'auto';if(!p.lv&&sv=='hi-IN'){sv='auto';p.lang='auto';p.lv=21;W('hx_p_'+me,p)}autoLang=sv=='auto';lang=autoLang?'en-US':sv;$('lang').value=sv;theme(p.theme);chats=L('hx_c_'+me,{});$('av').textContent=me.slice(0,2).toUpperCase();$('un').textContent=isBoss(me)?'👑 Boss':me.split('@')[0];$('up').textContent=planTag()+me+(loginMethod()=='boss'?' ✓':'');$('brand').textContent=p.name.replace(' AI','').toUpperCase();
  const k=Object.keys(chats).sort((a,b)=>chats[b].t-chats[a].t);k.length?openChat(k[0]):newChat();appBg();if(P().hf!==false)setTimeout(()=>hfStart(true),700);if(isBoss(me)){toast('👑 Welcome back, Boss!');setTimeout(()=>speak(BOSSG[lang]||BOSSG['en-US']),1300)}if(G().note)toast('📢 '+G().note)}
 function tab(n){document.querySelectorAll('.vw').forEach(v=>v.classList.toggle('on',v.id=='v-'+n));if(document.body.classList.contains('mob'))$('sb').classList.remove('open')}
 function tsb(){document.body.classList.contains('mob')?$('sb').classList.toggle('open'):$('sb').classList.toggle('col')}
@@ -293,14 +300,94 @@ function tud(e){e.stopPropagation();const d=$('udrop');if(d.classList.contains('
 const closeUD=()=>$('udrop').classList.remove('open');document.addEventListener('click',e=>{if(!e.target.closest('#udrop'))closeUD()});
 setInterval(()=>{const d=new Date();$('clk').textContent=(innerWidth>700?d.toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric'})+' · ':'')+d.toLocaleTimeString()},1000);
  
+
+/* ---- LANGUAGE DETECTION (v21): English default, follow the user's language, never forced ---- */
+const _W=(s)=>new RegExp('(?:^|[^\\p{L}\\p{M}])(?:'+s+')(?=$|[^\\p{L}\\p{M}])','giu');
+const _NE=_W('छ|छु|छन्|छौ|हुन्छ|हुन्|गर्नु|गर्न|गर्नुहोस्|तपाईं|तपाईँ|मलाई|हो|मेरो|तिमी|हामी|भएको|सक्छ|पनि|कृपया|के छ|हजुर|गरेको|भन्नुहोस्|कसरी|किन|होइन|छैन'),
+ _HI=_W('है|हैं|मैं|क्या|आप|नहीं|कर|का|की|था|थी|रहा|रही|सकते|मुझे|कैसे|आपका|कृपया|और|यह|वह|कौन|क्यों|हूँ|हूं|बताओ|बताइए|करो|मेरा|मेरी'),
+ _RH=_W('kya|hai|hain|nahi|nahin|mujhe|kaise|aap|kaun|kyun|tum|mera|meri|karo|batao|bataiye|kaisa|haal|achha|accha|namaste|bhai|abhi|kuch|karna|chahiye'),
+ _ES=_W('el|la|los|las|que|de|y|en|un|una|es|por|para|con|como|qué|cómo|hola|gracias|donde|dónde|puedes|quiero|está'),
+ _FR=_W('le|la|les|des|est|et|une|un|que|qui|pour|dans|avec|bonjour|merci|comment|je|vous|nous|pas|ce|quoi|peux'),
+ _DE=_W('der|die|das|und|ist|ein|eine|nicht|ich|du|sie|wie|was|mit|für|hallo|danke|kannst|bitte|auf|zu'),
+ _IT=_W('il|lo|gli|che|di|è|una|per|con|come|ciao|grazie|sono|non|puoi|quanto|della|questo'),
+ _PT=_W('o|os|as|um|uma|que|de|em|para|com|como|olá|obrigado|obrigada|você|não|é|estou|posso|isso'),
+ _EN=_W('the|is|are|what|how|why|who|when|where|can|you|please|and|of|to|in|for|with|this|that|hello|hi|thanks|tell|explain|write|me|my|do|does|i|a');
+const _cnt=(r,t)=>(t.match(r)||[]).length;
+function detectLang(t,cur){
+ t=String(t||'').replace(/https?:\/\/\S+/g,' ').trim();if(!t)return null;
+ const has=r=>r.test(t);
+ if(has(/[\u0900-\u097F]/)){const n=_cnt(_NE,t),h=_cnt(_HI,t);if(n>h)return'ne-NP';if(h>n)return'hi-IN';return cur=='ne-NP'||cur=='hi-IN'?cur:'hi-IN'}
+ if(has(/[\u0980-\u09FF]/))return'bn-BD';
+ if(has(/[\u0600-\u06FF]/))return has(/[ںےٹڈڑھگچپ]/)?'ur-PK':'ar-SA';
+ if(has(/[\u0400-\u04FF]/))return'ru-RU';
+ if(has(/[\u3040-\u30FF]/))return'ja-JP';
+ if(has(/[\uAC00-\uD7AF]/))return'ko-KR';
+ if(has(/[\u4E00-\u9FFF]/))return'zh-CN';
+ if(has(/[\u0E00-\u0E7F]/))return'th-TH';
+ if(has(/[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/))return'vi-VN';
+ const w=t.split(/\s+/).filter(Boolean).length;
+ if(_cnt(_RH,t)>=2)return'hi-IN';
+ const s={'es-ES':_cnt(_ES,t),'fr-FR':_cnt(_FR,t),'de-DE':_cnt(_DE,t),'it-IT':_cnt(_IT,t),'pt-BR':_cnt(_PT,t)},e=_cnt(_EN,t);
+ let bk=null,bv=0;for(const k in s)if(s[k]>bv){bv=s[k];bk=k}
+ if(bk&&bv>=2&&bv>e)return bk;
+ if(w>=2||e>=1)return'en-US';
+ return null}
+/* explicit requests like "speak English", "reply in Nepali", "switch to Hindi" */
+const _LM={english:'en-US',hindi:'hi-IN',nepali:'ne-NP',bengali:'bn-BD',urdu:'ur-PK',spanish:'es-ES',french:'fr-FR',german:'de-DE',italian:'it-IT',portuguese:'pt-BR',russian:'ru-RU',japanese:'ja-JP',chinese:'zh-CN',korean:'ko-KR',arabic:'ar-SA',turkish:'tr-TR',indonesian:'id-ID',thai:'th-TH',vietnamese:'vi-VN',dutch:'nl-NL',polish:'pl-PL',swahili:'sw-KE','अंग्रेजी':'en-US','अंग्रेज़ी':'en-US','अङ्ग्रेजी':'en-US','हिन्दी':'hi-IN','हिंदी':'hi-IN','नेपाली':'ne-NP'};
+function langRequest(t){
+ const names='english|hindi|nepali|bengali|urdu|spanish|french|german|italian|portuguese|russian|japanese|chinese|korean|arabic|turkish|indonesian|thai|vietnamese|dutch|polish|swahili';
+ let m=t.match(new RegExp('\\b(?:speak|talk|reply|answer|respond|chat|write|switch|change|go|continue)\\b[^.?!\\n]{0,25}?\\b(?:in|to|with)\\s+('+names+')\\b','i'))||t.match(new RegExp('\\b(?:speak|talk|reply|answer|respond|chat|write)\\s+(?:to me\\s+)?(?:in\\s+)?('+names+')\\b','i'))||t.match(new RegExp('^\\s*(?:in\\s+)?('+names+')(?:\\s+please)?\\s*[.!]?\\s*$','i'))||t.match(/(अंग्रेज़ी|अंग्रेजी|अङ्ग्रेजी|हिन्दी|हिंदी|नेपाली)\s*(?:मा|में|मे)?\s*(?:बोल|बोलो|बोल्नुहोस्|कुरा|जवाब|उत्तर)/);
+ return m?(_LM[m[1].toLowerCase()]||null):null}
+const langRule=()=>autoLang
+ ?`LANGUAGE RULES: English is the default. Detect the language of the user's latest message and reply in that same language and script (English, Hindi, Nepali, or any other language they use). If they write romanized Hindi (e.g. "kya haal hai") answer in romanized Hindi. If they ask you to switch language, do it immediately and keep using it until they ask otherwise. Never force or assume Hindi. Never announce which language you "will always" speak and do not comment on language choice unless asked. Nepali must be genuine Nepali (Devanagari, Nepali verb forms such as छ, हुन्छ, गर्नुहोस्), not Hindi.`
+ :`LANGUAGE RULES: The user chose ${LNAME[lang]} as their preferred language, so use ${LNAME[lang]} by default. If the user's latest message is clearly written in another language or explicitly asks for another language, follow the user and answer in that language. Never announce which language you "will always" speak. Nepali must be genuine Nepali (Devanagari, Nepali verb forms), not Hindi.`;
 /* ---- LANGUAGE ---- */
-async function changeLang(v){
- lang=v;if(me){const q=P();q.lang=v;W('hx_p_'+me,q)}if(rec){try{rec.stop()}catch(e){}}toast('🌐 '+LNAME[v]);if(busy||!me)return;
- busy=true;setS('Thinking…','a','thinking');
- try{const out=await ask([{role:'user',content:`Greet me warmly in one short sentence and tell me you will now speak ${LNAME[lang]}.`}],sysP());tab('chat');addMsg('assistant',out,false);speak(out)}
- catch(e){setS('Ready')}
- busy=false;if($('st').textContent.startsWith('Think'))setS('Ready')}
+function changeLang(v){
+ if(v=='auto'){autoLang=true}else{autoLang=false;lang=v}
+ if(me){const q=P();q.lang=v;q.lv=21;W('hx_p_'+me,q)}
+ if($('lang'))$('lang').value=v;
+ if(rec){try{rec.stop()}catch(e){}}
+ toast('🌐 '+(v=='auto'?'Auto-detect language':LNAME[v]))}
  
+
+/* ---- WEBSITE ANALYSIS (v21): real fetch + real measurements, nothing simulated ---- */
+function siteIntent(t){
+ const m=t.match(/https?:\/\/[^\s<>"']+|(?:^|\s)((?:[a-z0-9-]+\.)+(?:com|org|net|io|ai|dev|app|co|in|np|edu|gov|info|me|xyz|tech|site|online|store|blog)(?:\/[^\s<>"']*)?)(?=$|[\s,.!?])/i);if(!m)return null;
+ const u=(m[0]||'').trim().replace(/[),.!?]+$/,'');
+ if(!/(analy[sz]|review|audit|check|seo|ux|ui\b|design|layout|critique|improve|feedback|evaluate|inspect|what technolog|tech stack|built with|broken link|performance|speed|website|web ?site|site\b|विश्लेषण|समीक्षा|जाँच|जांच)/i.test(t)&&t.replace(u,'').trim().length>3)return null;
+ return /^https?:/i.test(u)?u:'https://'+u}
+async function fetchPage(u){
+ const tries=[x=>x,x=>'https://api.allorigins.win/raw?url='+encodeURIComponent(x),x=>'https://corsproxy.io/?'+encodeURIComponent(x)];let le='';
+ for(const f of tries){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),15000),t0=performance.now();const r=await fetch(f(u),{signal:c.signal});clearTimeout(to);if(!r.ok){le='HTTP '+r.status;continue}const h=await r.text();if(h&&h.length>200)return{html:h,ms:Math.round(performance.now()-t0)}}catch(e){le=e&&e.name=='AbortError'?'timeout':String(e&&e.message||e)}}
+ throw Error(le||'unreachable')}
+async function psi(u){
+ try{const c=new AbortController(),to=setTimeout(()=>c.abort(),45000);const q='https://www.googleapis.com/pagespeedonline/v5/runPagespeed?strategy=mobile&category=performance&category=seo&category=accessibility&category=best-practices&url='+encodeURIComponent(u);const r=await fetch(q,{signal:c.signal});clearTimeout(to);if(!r.ok)return null;const j=await r.json(),lh=j.lighthouseResult;if(!lh)return null;const cs=lh.categories||{},a=lh.audits||{},g=k=>cs[k]?Math.round(cs[k].score*100):'n/a',d=k=>a[k]?a[k].displayValue:'n/a';
+  return`Google PageSpeed Insights (mobile, measured now): Performance ${g('performance')}/100, SEO ${g('seo')}/100, Accessibility ${g('accessibility')}/100, Best Practices ${g('best-practices')}/100. FCP ${d('first-contentful-paint')}, LCP ${d('largest-contentful-paint')}, TBT ${d('total-blocking-time')}, CLS ${d('cumulative-layout-shift')}, page weight ${d('total-byte-weight')}.`}catch(e){return null}}
+function parseSite(html,u){
+ const doc=new DOMParser().parseFromString(html,'text/html'),q=s=>[...doc.querySelectorAll(s)],meta=n=>{const e=doc.querySelector(`meta[name="${n}"],meta[property="${n}"]`);return e?e.getAttribute('content'):null};
+ const links=q('a[href]').map(a=>a.getAttribute('href')||''),host=(()=>{try{return new URL(u).host}catch(e){return''}})();
+ let ext=0,int_=0,empty=0;links.forEach(h=>{if(!h||h=='#'||/^javascript:/i.test(h))empty++;else if(/^https?:/i.test(h)){try{new URL(h).host==host?int_++:ext++}catch(e){}}else if(!/^(mailto|tel):/i.test(h))int_++});
+ const imgs=q('img'),noAlt=imgs.filter(i=>!(i.getAttribute('alt')||'').trim()).length,hs=n=>q('h'+n).slice(0,8).map(e=>e.textContent.trim().replace(/\s+/g,' ').slice(0,90));
+ const raw=html,tech=[];[[/wp-content|wp-includes/,'WordPress'],[/cdn\.shopify|Shopify\.theme/,'Shopify'],[/wixstatic|wix\.com/,'Wix'],[/squarespace/,'Squarespace'],[/__NEXT_DATA__|_next\//,'Next.js'],[/__NUXT__|_nuxt\//,'Nuxt'],[/data-reactroot|react(?:\.production|-dom)|ReactDOM/,'React'],[/vue(?:\.runtime|\.global|@)|data-v-[0-9a-f]{6}/,'Vue'],[/ng-version|angular/i,'Angular'],[/svelte/i,'Svelte'],[/jquery/i,'jQuery'],[/bootstrap/i,'Bootstrap'],[/tailwind/i,'Tailwind CSS'],[/gtag\(|googletagmanager|google-analytics/,'Google Analytics/Tag Manager'],[/fonts\.googleapis/,'Google Fonts'],[/cloudflare/i,'Cloudflare'],[/gatsby/i,'Gatsby'],[/webflow/i,'Webflow']].forEach(([r,n])=>{if(r.test(raw))tech.push(n)});
+ const gen=meta('generator');if(gen)tech.push('generator: '+gen);
+ const body=(doc.body?doc.body.textContent:'').replace(/\s+/g,' ').trim();
+ const ld=q('script[type="application/ld+json"]').length;
+ return`WEBSITE ANALYSIS DATA — the app fetched ${u} just now (${Math.round(html.length/1024)} KB of HTML). These facts were measured from the real page source; anything not listed was NOT checked.
+- Title: ${doc.title?`"${doc.title.trim()}" (${doc.title.trim().length} chars)`:'MISSING'}
+- Meta description: ${meta('description')?`"${meta('description').slice(0,200)}" (${meta('description').length} chars)`:'MISSING'}
+- Viewport meta (mobile): ${meta('viewport')?'present':'MISSING'}; html lang: ${doc.documentElement.getAttribute('lang')||'MISSING'}; canonical: ${(doc.querySelector('link[rel=canonical]')||{}).href?'present':'missing'}; robots: ${meta('robots')||'not set'}
+- Open Graph: title ${meta('og:title')?'yes':'no'}, description ${meta('og:description')?'yes':'no'}, image ${meta('og:image')?'yes':'no'}; Twitter card: ${meta('twitter:card')?'yes':'no'}; JSON-LD blocks: ${ld}
+- Headings: H1 x${q('h1').length} ${JSON.stringify(hs(1))}; H2 x${q('h2').length} ${JSON.stringify(hs(2))}; H3 x${q('h3').length}
+- Images: ${imgs.length} total, ${noAlt} without alt text; scripts: ${q('script').length}; stylesheets: ${q('link[rel=stylesheet]').length}; forms: ${q('form').length}; buttons: ${q('button').length}; semantic tags: header ${q('header').length}, nav ${q('nav').length}, main ${q('main').length}, footer ${q('footer').length}
+- Links: ${links.length} total (${int_} internal, ${ext} external, ${empty} empty/placeholder "#"/javascript:). Link status (broken-link check) was NOT performed — browsers cannot do it cross-origin.
+- Detected technologies (from source, may be incomplete): ${tech.length?tech.join(', '):'none detected'}
+- Visible text length: ${body.length} chars. Text sample: "${body.slice(0,700)}"
+Note: static HTML only — pages rendered by JavaScript may show less here than visitors see; visual rendering/layout was not screenshot-tested.`}
+async function siteCtx(u){
+ try{new URL(u)}catch(e){return`WEBSITE ANALYSIS FAILED: "${u}" is not a valid URL. Tell the user honestly that no analysis was done.`}
+ try{const [pg,ps]=await Promise.all([fetchPage(u),psi(u)]);let s=parseSite(pg.html,u)+`\n- Fetch time via browser/proxy: ${pg.ms} ms (includes proxy latency; not a true server response time)`;s+=ps?'\n- '+ps:'\n- PageSpeed Insights data: unavailable right now (not measured).';
+  s+='\nINSTRUCTIONS: Using ONLY the data above, explain the layout/content structure, list UI/UX problems, SEO improvements and performance issues, name detectable technologies, and give prioritised, practical recommendations. Clearly label anything you infer rather than measured. Do not claim checks that are not listed.';return s.slice(0,12000)}
+ catch(e){return`WEBSITE ANALYSIS FAILED: the app could not fetch ${u} (${e.message}). The site may be private, blocking bots, or down. Tell the user honestly that you could NOT analyse it and do not guess its content; offer general advice or ask them to paste the page's HTML or text.`}}
 /* ---- CHATS (chatHistory = persistent memory of the open chat) ---- */
 const saveC=()=>{try{W('hx_c_'+me,chats);saveC.w=0}catch(e){if(!saveC.w){saveC.w=1;toast('⚠️ Browser storage is full — new messages stay on screen but may not be saved. Delete old chats to free space.')}}};
 function newChat(){cid='c'+Date.now();chats[cid]={title:'New Chat',t:Date.now(),msgs:[]};saveC();openChat(cid)}
@@ -364,17 +451,20 @@ async function ask(msgs,sys,prov,key,im,web){
  if(prov=='claude'){const j=await J(await fetch(c.u,{method:'POST',headers:{...H,'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:c.m,max_tokens:8192,system:sys,messages:h.map((m,i)=>i==last&&im?{role:m.role,content:[{type:'image',source:{type:'base64',media_type:mt,data:b64}},{type:'text',text:m.content}]}:m)})}));return j.content.map(x=>x.text||'').join('')}
  /* openai (Bearer token, OpenAI-compatible) — only openai gets image parts; groq is handled above via Cloudflare */
  const dl=[c.m].concat(c.f?[c.f]:[]);let de;for(let i=0;i<dl.length;i++){try{const j=await J(await fetch(c.u,{method:'POST',headers:{...H,Authorization:'Bearer '+key},body:JSON.stringify({model:dl[i],messages:[{role:'system',content:sys},...h.map((m,i)=>prov=='openai'?oa(m,i):m)]})}));return j.choices[0].message.content}catch(e){de=e;if(i<dl.length-1&&/model.*(not found|does not exist|not supported|decommission|deprecated|unavailable)|not found.*model|unsupported model/i.test(String(e&&e.message)))continue;throw e}}throw de}
-const sysP=()=>`You are ${P().name}, a brilliant, warm, friendly AI assistant. You remember everything said earlier in this conversation and use it. IMPORTANT: Reply ONLY in ${LNAME[lang]} (use its native script), even if the user writes in another language, unless they explicitly ask for a different language. Never mix languages. When replying in Nepali use natural, correct Nepali (नेपाली) in Devanagari with Nepali verb forms (e.g. छ, हुन्छ, गर्नुहोस्), not Hindi. Be concise and clear; use **bold** for key points and fenced code blocks for code.${bossLine()}
-CURRENT DATE & TIME (exact, from the user's device clock): ${nowStr()}. Use it for any question about the time, date, day or "today". You are built into the HEXA app, which IS connected to the internet: it can search the web live and open ANY website when the user says "open …" or "search …". NEVER say you cannot browse, search or open websites. If you lack fresh facts, answer briefly from what you know and invite the user to say "search …".`;
+const sysP=()=>`You are ${P().name}, a brilliant, warm, friendly AI assistant. You remember everything said earlier in this conversation and use it. ${langRule()} You are a capable general-purpose assistant: general knowledge, science, technology, education, business, programming, maths (show steps), writing, summarising, translating and explaining. Use earlier messages in this conversation for follow-up questions. Be detailed when the question needs it and brief when the user asks for short answers. If you do not know something or are unsure, say so plainly and never invent facts, sources, links or statistics. Use **bold** for key points and fenced code blocks for code.${bossLine()}
+CURRENT DATE & TIME (exact, from the user's device clock): ${nowStr()}. Use it for any question about the time, date, day or "today". You are built into the HEXA app. The app can open websites and search the web when the user says "open …" or "search …", and for fresh-fact questions it may attach live search results to your prompt. You can only know the content of a web page if the app supplied it below as WEBSITE ANALYSIS DATA; never claim to have visited, analysed, or searched anything unless such data or results are actually present, and if a fetch failed, say so honestly. If you lack fresh facts, say your knowledge may be outdated and suggest the user say "search …".${siteData?'\n\n'+siteData:''}`;
 function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=ev=>shrink(ev.target.result,1280,d=>{img=d;$('ipi').src=d;$('ipv').style.display='flex';toast('Image attached')});r.onerror=()=>toast('Could not read the image');r.readAsDataURL(f)}
 function rmImg(){img=null;$('ipv').style.display='none'}
 async function send(){
  const t=$('inp').value.trim();if((!t&&!img)||busy)return;const im=img;$('inp').value='';$('inp').style.height='';rmImg();tab('chat');
  addMsg('user',(im?'📷 ':'')+(t||'What do you see in this photo? Describe it in detail.'));
- if(!im&&browserCmd(t))return;
+ let lr=null;if(!im&&t){lr=langRequest(t);if(lr){autoLang=false;lang=lr;$('lang').value=lr;if(me){const q=P();q.lang=lr;q.lv=21;W('hx_p_'+me,q)}}else if(autoLang){const d=detectLang(t,lang);if(d&&d!=lang)lang=d}}
+ if(!im&&!lr&&browserCmd(t))return;
+ let sitePending=null;if(!im&&!lr){sitePending=siteIntent(t)}
   let wq=null;if(!im){const sm=t.match(/^(?:hexa[, ]+)?(?:search|look ?up|google|research|find out|найди|поищи|खोजो|ढूंढो)\s+(?:the\s+)?(?:web|internet|online)?\s*(?:for|about)?\s*(.+)$/i);if(sm)wq=sm[1].trim();else if(P().web||needsWeb(t))wq=t}
- busy=true;setS(wq?'🔎 Searching the web…':'Thinking…','a','thinking');const th=addMsg('assistant','',false,true);
- try{let out=await askCtx(im,wq);if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
+ if(sitePending)wq=null;
+ busy=true;setS(sitePending?'🌐 Analyzing website…':wq?'🔎 Searching the web…':'Thinking…','a','thinking');const th=addMsg('assistant','',false,true);
+ try{if(sitePending){siteData=await siteCtx(sitePending)}let out=await askCtx(im,wq);if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
  catch(e){th.remove();addMsg('assistant','⚠️ '+e.message+'\n\nCheck your key in ⋮ → Settings, or switch to the Free provider.');log('ai error: '+e.message);setS('Error','r')}
  busy=false;if($('st').textContent!='Error')rdy();if(hfPend){const q=hfPend;hfPend=null;hfRun(q)}}
 function reply(t){addMsg('assistant',t);if(P().speak)speak(t)}
@@ -669,7 +759,7 @@ async function ctxPlan(sys,hist,f){
  while(sent.length>1&&tt>room()){tt-=cost(sent[0]);sent.shift()}
  while(sent.length>1&&sent[0].role!='user')sent.shift();
  return{sys:sm?sys+'\n\nSUMMARY OF THE EARLIER PART OF THIS CONVERSATION (older messages were condensed to save tokens; treat it as things that were really said):\n'+sm:sys,msgs:sent.map(m=>({role:m.role,content:m.content}))}}
-async function askCtx(im,wq){let le;for(const f of[1,0.5]){try{const pl=await ctxPlan(sysP(),chatHistory,f);const ms=pl.msgs.map(x=>({...x})),lu=ms[ms.length-1];if(lu&&lu.role=='user'&&typeof lu.content=='string')lu.content+=' (Unless I explicitly ask for another language, answer ONLY in '+LNAME[lang]+'.)';return await ask(ms,pl.sys,null,null,im,wq)}catch(e){le=e;if(f==1&&CTXERR.test(String(e&&e.message)))continue;throw e}}throw le}
+async function askCtx(im,wq){let le;for(const f of[1,0.5]){try{const pl=await ctxPlan(sysP(),chatHistory,f);const ms=pl.msgs.map(x=>({...x})),lu=ms[ms.length-1];if(lu&&lu.role=='user'&&typeof lu.content=='string'){}return await ask(ms,pl.sys,null,null,im,wq)}catch(e){le=e;if(f==1&&CTXERR.test(String(e&&e.message)))continue;throw e}}throw le}
  
 function saveRoute(){const p=P(),v=$('sp').value;if(v!='gemini'&&v!='groq'&&v!='cloudflare')return;p.route=Object.assign({},p.route);p.route[v]=$('srt').value;const u=$('scf').value.trim();p.cf=Object.assign({},p.cf,{url:/^https:\/\/\S+$/.test(u)?u:''});W('hx_p_'+me,p)}
 async function testCF(){saveRoute();const v=$('sp').value,k=cleanKey($('sk').value),o=$('cfres'),url=cfUrl(),ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);o.style.color='var(--t2)';o.textContent='Contacting '+url+' …';
@@ -681,7 +771,7 @@ async function testCF(){saveRoute();const v=$('sp').value,k=cleanKey($('sk').val
  catch(e){o.textContent='❌ Cannot reach the Worker ('+(e&&e.name=='AbortError'?'timeout':'connection / CORS')+'). Check the URL and that the Worker allows this website in CORS.';o.style.color='var(--r)'}
  finally{clearTimeout(to)}}
 /* ---- BOOT ---- */
-{const LO=['hi-IN','en-US','ru-RU','ne-NP'],ks=[...LO,...Object.keys(LANGS).filter(k=>!LO.includes(k))];$('lang').innerHTML=ks.map(k=>`<option value="${k}">${LANGS[k]}</option>`).join('')}
+{const LO=['en-US','hi-IN','ne-NP'],ks=[...LO,...Object.keys(LANGS).filter(k=>!LO.includes(k))];$('lang').innerHTML='<option value="auto">🌐 Auto-detect</option>'+ks.map(k=>`<option value="${k}">${LANGS[k]}</option>`).join('')}
 theme(L('hx_theme',0));
 if(innerWidth<768)document.body.classList.add('mob');
 const cur=L('hx_cur',null);if(cur&&L('hx_users',{})[cur]&&!L('hx_users',{})[cur].blocked){me=cur;$('login').style.display='none';$('app').classList.add('vis');initApp()}else showAuth();
