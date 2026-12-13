@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" translate="no" class="notranslate"><head><meta charset="UTF-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hexa AI - Your Personal AI Assistant</title>
-<meta name="description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
+<meta name="description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <link rel="icon" type="image/svg+xml" href="https://sandeshn839-lgtm.github.io/sandesh-clone/favicon.svg">
@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hexa AI">
 <meta property="og:title" content="Hexa AI - Your Personal AI Assistant">
-<meta property="og:description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
+<meta property="og:description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
 <meta property="og:url" content="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <meta property="og:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta property="og:image:alt" content="Hexa AI logo and the text Your smart AI assistant">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hexa AI - Your Personal AI Assistant">
-<meta name="twitter:description" content="Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.">
+<meta name="twitter:description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
 <meta name="twitter:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Meet Hexa AI, your smart AI assistant for conversations, voice, learning, coding, and everyday questions.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -185,7 +185,9 @@ select{max-width:100%;text-overflow:ellipsis}
  <div class="nav"><div class="uw"><div class="udrop" id="udrop"></div><div class="user" id="urow" onclick="tud(event)"><div class="av" id="av"></div><div><div id="un"></div><div id="up"></div></div><span class="more">⋮</span></div></div><a onclick="tab('code')">💻 Website / Code Generator</a><a onclick="tab('social')">📲 Social &amp; App Launcher</a></div>
  <div class="sec">Recents</div><div class="chats" id="clist"></div>
  <div class="row"><span>🌐</span><select id="lang" onchange="changeLang(this.value)"></select></div>
- <div class="row"><span>🎙</span><select id="voice" onchange="gender=this.value;toast('Voice: '+this.selectedOptions[0].text)"><option value="female">Female Voice</option><option value="male">Male Voice</option></select></div>
+ <div class="row"><span>🎙</span><select id="voice" onchange="setGender(this.value)"><option value="female">Female Voice</option><option value="male">Male Voice</option></select></div>
+  <div class="row"><button class="btn bs" onclick="voicePrev()">▶ Preview</button><select id="vrate" onchange="setVP('rate',this.value)"><option value="0.8">0.8×</option><option value="1">1×</option><option value="1.2">1.2×</option><option value="1.5">1.5×</option></select><input type="range" id="vvol" min="0" max="1" step="0.1" value="1" style="width:60px" oninput="setVP('vol',this.value)" title="Volume"><button class="btn bs" id="vmute" onclick="toggleMute()">🔊</button></div>
+  <div class="row"><button class="btn bs" onclick="openMem()">🧠 Memory</button></div>
  </aside>
 <div class="main">
  <div class="top"><button class="hb" onclick="tsb()">☰</button><div class="tt">⬡ HEXA AI — ONLINE</div><div class="sp"></div><div class="pill"><span class="dot" id="dot"></span><span id="st">Ready</span></div><div id="clk"></div></div>
@@ -289,7 +291,7 @@ function logout(){log('logout');const a=L('hx_accts',[]).filter(e=>e!==me);W('hx
  if(a.length)return enter(a[0]);me=null;appBg();$('app').classList.remove('vis');showAuth()}
  
 /* ---- APP SHELL ---- */
-function initApp(){const p=P();let sv=p.lang||'auto';if(!p.lv&&sv=='hi-IN'){sv='auto';p.lang='auto';p.lv=21;W('hx_p_'+me,p)}autoLang=sv=='auto';lang=autoLang?'en-US':sv;$('lang').value=sv;theme(p.theme);chats=L('hx_c_'+me,{});$('av').textContent=me.slice(0,2).toUpperCase();$('un').textContent=isBoss(me)?'👑 Boss':me.split('@')[0];$('up').textContent=planTag()+me+(loginMethod()=='boss'?' ✓':'');$('brand').textContent=p.name.replace(' AI','').toUpperCase();
+function initApp(){const p=P();let sv=p.lang||'auto';if(!p.lv&&sv=='hi-IN'){sv='auto';p.lang='auto';p.lv=21;W('hx_p_'+me,p)}autoLang=sv=='auto';lang=autoLang?'en-US':sv;$('lang').value=sv;gender=p.gender||'female';$('voice').value=gender;$('vrate').value=String(p.rate||1);$('vvol').value=p.vol==null?1:p.vol;$('vmute').textContent=p.mute?'🔇':'🔊';theme(p.theme);chats=L('hx_c_'+me,{});$('av').textContent=me.slice(0,2).toUpperCase();$('un').textContent=isBoss(me)?'👑 Boss':me.split('@')[0];$('up').textContent=planTag()+me+(loginMethod()=='boss'?' ✓':'');$('brand').textContent=p.name.replace(' AI','').toUpperCase();
  const k=Object.keys(chats).sort((a,b)=>chats[b].t-chats[a].t);k.length?openChat(k[0]):newChat();appBg();if(P().hf!==false)setTimeout(()=>hfStart(true),700);if(isBoss(me)){toast('👑 Welcome back, Boss!');setTimeout(()=>speak(BOSSG[lang]||BOSSG['en-US']),1300)}if(G().note)toast('📢 '+G().note)}
 function tab(n){document.querySelectorAll('.vw').forEach(v=>v.classList.toggle('on',v.id=='v-'+n));if(document.body.classList.contains('mob'))$('sb').classList.remove('open')}
 function tsb(){document.body.classList.contains('mob')?$('sb').classList.toggle('open'):$('sb').classList.toggle('col')}
@@ -316,7 +318,7 @@ const _cnt=(r,t)=>(t.match(r)||[]).length;
 function detectLang(t,cur){
  t=String(t||'').replace(/https?:\/\/\S+/g,' ').trim();if(!t)return null;
  const has=r=>r.test(t);
- if(has(/[\u0900-\u097F]/)){const n=_cnt(_NE,t),h=_cnt(_HI,t);if(n>h)return'ne-NP';if(h>n)return'hi-IN';return cur=='ne-NP'||cur=='hi-IN'?cur:'hi-IN'}
+ if(has(/[\u0900-\u097F]/)){const n=_cnt(_NE,t),h=_cnt(_HI,t);if(n>h)return'ne-NP';if(h>n)return'hi-IN';return cur=='ne-NP'||cur=='hi-IN'?cur:'ne-NP'}
  if(has(/[\u0980-\u09FF]/))return'bn-BD';
  if(has(/[\u0600-\u06FF]/))return has(/[ںےٹڈڑھگچپ]/)?'ur-PK':'ar-SA';
  if(has(/[\u0400-\u04FF]/))return'ru-RU';
@@ -326,7 +328,7 @@ function detectLang(t,cur){
  if(has(/[\u0E00-\u0E7F]/))return'th-TH';
  if(has(/[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/))return'vi-VN';
  const w=t.split(/\s+/).filter(Boolean).length;
- if(_cnt(_RH,t)>=2)return'hi-IN';
+ {const rh=_cnt(_RH,t);if(rh>=3&&rh>_cnt(_EN,t))return'hi-IN'}
  const s={'es-ES':_cnt(_ES,t),'fr-FR':_cnt(_FR,t),'de-DE':_cnt(_DE,t),'it-IT':_cnt(_IT,t),'pt-BR':_cnt(_PT,t)},e=_cnt(_EN,t);
  let bk=null,bv=0;for(const k in s)if(s[k]>bv){bv=s[k];bk=k}
  if(bk&&bv>=2&&bv>e)return bk;
@@ -451,13 +453,13 @@ async function ask(msgs,sys,prov,key,im,web){
  if(prov=='claude'){const j=await J(await fetch(c.u,{method:'POST',headers:{...H,'x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:c.m,max_tokens:8192,system:sys,messages:h.map((m,i)=>i==last&&im?{role:m.role,content:[{type:'image',source:{type:'base64',media_type:mt,data:b64}},{type:'text',text:m.content}]}:m)})}));return j.content.map(x=>x.text||'').join('')}
  /* openai (Bearer token, OpenAI-compatible) — only openai gets image parts; groq is handled above via Cloudflare */
  const dl=[c.m].concat(c.f?[c.f]:[]);let de;for(let i=0;i<dl.length;i++){try{const j=await J(await fetch(c.u,{method:'POST',headers:{...H,Authorization:'Bearer '+key},body:JSON.stringify({model:dl[i],messages:[{role:'system',content:sys},...h.map((m,i)=>prov=='openai'?oa(m,i):m)]})}));return j.choices[0].message.content}catch(e){de=e;if(i<dl.length-1&&/model.*(not found|does not exist|not supported|decommission|deprecated|unavailable)|not found.*model|unsupported model/i.test(String(e&&e.message)))continue;throw e}}throw de}
-const sysP=()=>`You are ${P().name}, a brilliant, warm, friendly AI assistant. You remember everything said earlier in this conversation and use it. ${langRule()} You are a capable general-purpose assistant: general knowledge, science, technology, education, business, programming, maths (show steps), writing, summarising, translating and explaining. Use earlier messages in this conversation for follow-up questions. Be detailed when the question needs it and brief when the user asks for short answers. If you do not know something or are unsure, say so plainly and never invent facts, sources, links or statistics. Use **bold** for key points and fenced code blocks for code.${bossLine()}
+const sysP=()=>`You are ${P().name}, a brilliant, warm, friendly AI assistant. You remember everything said earlier in this conversation and use it. ${langRule()} You are a capable general-purpose assistant: general knowledge, science, technology, education, business, programming, maths (show steps), writing, summarising, translating and explaining. Use earlier messages in this conversation for follow-up questions. Be detailed when the question needs it and brief when the user asks for short answers. If you do not know something or are unsure, say so plainly and never invent facts, sources, links or statistics. Use **bold** for key points and fenced code blocks for code.${bossLine()}${memBlock()}
 CURRENT DATE & TIME (exact, from the user's device clock): ${nowStr()}. Use it for any question about the time, date, day or "today". You are built into the HEXA app. The app can open websites and search the web when the user says "open …" or "search …", and for fresh-fact questions it may attach live search results to your prompt. You can only know the content of a web page if the app supplied it below as WEBSITE ANALYSIS DATA; never claim to have visited, analysed, or searched anything unless such data or results are actually present, and if a fetch failed, say so honestly. If you lack fresh facts, say your knowledge may be outdated and suggest the user say "search …".${siteData?'\n\n'+siteData:''}`;
 function pick(e){const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=ev=>shrink(ev.target.result,1280,d=>{img=d;$('ipi').src=d;$('ipv').style.display='flex';toast('Image attached')});r.onerror=()=>toast('Could not read the image');r.readAsDataURL(f)}
 function rmImg(){img=null;$('ipv').style.display='none'}
 async function send(){
  const t=$('inp').value.trim();if((!t&&!img)||busy)return;const im=img;$('inp').value='';$('inp').style.height='';rmImg();tab('chat');
- addMsg('user',(im?'📷 ':'')+(t||'What do you see in this photo? Describe it in detail.'));
+ addMsg('user',(im?'📷 ':'')+(t||'What do you see in this photo? Describe it in detail.'));memCapture(t);
  let lr=null;if(!im&&t){lr=langRequest(t);if(lr){autoLang=false;lang=lr;$('lang').value=lr;if(me){const q=P();q.lang=lr;q.lv=21;W('hx_p_'+me,q)}}else if(autoLang){const d=detectLang(t,lang);if(d&&d!=lang)lang=d}}
  if(!im&&!lr&&browserCmd(t))return;
  let sitePending=null;if(!im&&!lr){sitePending=siteIntent(t)}
@@ -484,18 +486,37 @@ async function onlineSpeak(text,lg){const tl=lg.startsWith('zh')?'zh-CN':lg.spli
   if(ok==='stop'||tok!==elTok)return true;if(!ok){if(i>0){spkOn=false;lastSpkEnd=Date.now();rdy();return true}return false}}
  spkOn=false;lastSpkEnd=Date.now();rdy();return true}
 function stopSpeak(){spkOn=false;elTok++;if(elRes){const f=elRes;elRes=null;f()}if(window.speechSynthesis)speechSynthesis.cancel();if(au){au.onended=au.onerror=null;au.pause();au=null}}
-function pickVoice(){const v=speechSynthesis.getVoices(),b=lang.split('-')[0],ls=((a)=>a.length||b!='ne'?a:v.filter(x=>/^hi/i.test(x.lang)))(v.filter(x=>x.lang.toLowerCase().replace('_','-').startsWith(b)));
- const f=/female|woman|samantha|zira|karen|victoria|susan|aria|jenny|heera|kalpana|allison|ava/i,m=/\bmale\b|david|daniel|alex|mark|guy|ravi|fred/i;
- return(gender=='female'?ls.find(x=>f.test(x.name)):ls.find(x=>m.test(x.name)&&!/female/i.test(x.name)))||ls[0]||null}
+/* Real gender detection from the voice's own name/identifier. Unknown gender is never guessed. */
+const _VF=/\bfemale\b|woman|samantha|zira|karen|victoria|susan|aria|jenny|heera|kalpana|allison|ava\b|moira|tessa|fiona|hazel|libby|sonia|natasha|swara|neerja|salli|joanna|kendra|kimberly|ivy|amy|emma|nova|lekha|veena|priya|sangeeta|monica|paulina|helena|laura|elsa|alice|amelie|anna|carmit|ioana|kyoko|mei-jia|ting-ting|yuna|milena|katya|luciana|joana|female_|sfg|#female/i,_VM=/\bmale\b|david|daniel|alex\b|mark\b|guy\b|ravi|fred\b|george|james|ryan|thomas|oliver|brian|eric\b|jorge|diego|juan|hemant|prabhat|madhur|rishi|aaron|arthur|gordon|andrew|davis|tony|jason|matthew|rocko|reed|eddy|male_|#male|yannick|stefan|killian|conrad|henri|luca|cosimo|ichiro|otoya|maged|tarik|yuri|nicolas|jorge|google .*male/i;
+function vGender(v){const n=v.name+' '+(v.voiceURI||'');if(/\bfemale\b|#female|female_/i.test(n))return'female';if(/(^|[^a-z])male\b|#male|male_/i.test(n))return'male';if(_VF.test(n))return'female';if(_VM.test(n))return'male';if(/^google /i.test(v.name))return'female';return null}
+function pickVoice(){const v=speechSynthesis.getVoices(),b=lang.split('-')[0],ls=v.filter(x=>x.lang.toLowerCase().replace('_','-').startsWith(b));return ls.find(x=>vGender(x)==gender)||null}
+function voiceStatus(){const v=speechSynthesis.getVoices(),b=lang.split('-')[0],ls=v.filter(x=>x.lang.toLowerCase().replace('_','-').startsWith(b));return{f:ls.some(x=>vGender(x)=='female'),m:ls.some(x=>vGender(x)=='male'),n:ls.length}}
 async function speak(t,force){
- if(!force&&!(me&&P().speak))return;stopSpeak();
+ if(!force&&!(me&&P().speak))return;if(!force&&me&&P().mute)return;stopSpeak();
  const clean=t.replace(/\[([^\]]*)\]\(https?:[^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' link ').replace(/```[\s\S]*?```/g,' code block ').replace(/[*`#_]/g,'').replace(/\s+/g,' ').trim();if(!clean)return;spkBegin(clean);
  const el=(me&&P().el)||{};
  if(el.key){try{await elSpeak(clean,el);return}catch(e){toast('ElevenLabs: '+e.message+' — using browser voice');rdy()}}
  if(!window.speechSynthesis){spkOn=false;return}
- const v=pickVoice(),cs=splitSpeech(clean,200);
- if(!(v&&v.lang.toLowerCase().replace('_','-').startsWith(lang.split('-')[0]))){try{if(await onlineSpeak(clean,lang))return}catch(e){}}
- cs.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c);u.lang=v?v.lang:lang;if(v)u.voice=v;u.pitch=gender=='female'?1.15:.8;if(i==0)u.onstart=()=>setS('Speaking…','c','speaking');if(i==cs.length-1)u.onend=u.onerror=()=>{spkOn=false;lastSpkEnd=Date.now();rdy()};speechSynthesis.speak(u)})}
+  const pp=P(),v=pickVoice(),cs=splitSpeech(clean,200);
+  if(!v){if(gender=='female'){try{if(await onlineSpeak(clean,lang))return}catch(e){}}
+   spkOn=false;rdy();toast('⚠️ No real '+gender+' voice for '+(LNAME[lang]||lang)+' on this device. Add an ElevenLabs '+gender+' voice in Settings, or install a '+gender+' voice in your system. Hexa will not fake it with pitch.');return}
+  cs.forEach((c,i)=>{const u=new SpeechSynthesisUtterance(c);u.lang=v.lang;u.voice=v;u.rate=pp.rate||1;u.volume=pp.vol==null?1:pp.vol;if(i==0)u.onstart=()=>setS('Speaking…','c','speaking');if(i==cs.length-1)u.onend=u.onerror=()=>{spkOn=false;lastSpkEnd=Date.now();rdy()};speechSynthesis.speak(u)})}
+function setGender(g){gender=g;if(me){const p=P();p.gender=g;W('hx_p_'+me,p)}const st=window.speechSynthesis?voiceStatus():null;toast('Voice: '+(g=='male'?'Male':'Female')+(st&&!st[g=='male'?'m':'f']&&!(P().el||{}).key?' — ⚠️ no '+g+' voice installed for this language':''));voicePrev()}
+function setVP(k,v){if(!me)return;const p=P();p[k]=+v;W('hx_p_'+me,p)}
+function toggleMute(){if(!me)return;const p=P();p.mute=!p.mute;W('hx_p_'+me,p);$('vmute').textContent=p.mute?'🔇':'🔊';if(p.mute)stopSpeak();toast(p.mute?'Voice muted':'Voice unmuted')}
+function voicePrev(){const T={'en-US':'Hello, this is my voice.','ne-NP':'नमस्ते, यो मेरो आवाज हो।','hi-IN':'नमस्ते, यह मेरी आवाज़ है।'};speak(T[lang]||'Hello, this is my voice.',true)}
+/* ---- LONG-TERM MEMORY: per account, kept in this account's browser storage ---- */
+const MK=()=>'hx_mem_'+me,MEMS=()=>L(MK(),{on:true,items:[]}),MSENS=/password|passcode|\bpin\b|\botp\b|cvv|card number|credit card|debit card|bank|account number|\bssn\b|social security|passport|private key|secret key|api key|token/i;
+function memSave(text,key){const m=MEMS();if(!m.on)return false;text=text.trim().replace(/\s+/g,' ').slice(0,300);if(!text)return false;let i=key?m.items.findIndex(x=>x.k==key):-1;if(i<0)i=m.items.findIndex(x=>x.text.toLowerCase()==text.toLowerCase());if(i>=0){m.items[i].text=text;m.items[i].t=Date.now()}else m.items.unshift({id:Date.now()+Math.random().toString(36).slice(2,6),k:key||'',text,t:Date.now()});m.items=m.items.slice(0,100);W(MK(),m);return true}
+function memCapture(t){if(!me||!t||!MEMS().on)return;let x;
+ if(x=t.match(/^\s*(?:please\s+)?remember(?:\s+that)?[:,]?\s+(.{3,})/i)){if(MSENS.test(x[1]))return toast('🧠 Not saved: this looks sensitive. Hexa never stores passwords, cards or keys.');if(memSave(x[1].replace(/[.!\s]+$/,'')))toast('🧠 Saved to memory')}
+ else if(!MSENS.test(t)&&(x=t.match(/\bmy\s+(project name|name|favou?rite [a-z ]{2,20}|preferred language|job|profession|company|website)\s+is\s+([^.!?\n]{2,80})/i))){if(memSave("User's "+x[1].toLowerCase()+' is '+x[2].trim(),x[1].toLowerCase()))toast('🧠 Memory updated')}
+ else if(!MSENS.test(t)&&(x=t.match(/\bi(?:'m| am) (?:building|making|working on|developing) ([^.!?\n]{3,120})/i)))memSave('User is building '+x[1].trim(),'project')}
+const memBlock=()=>{if(!me)return'';const m=MEMS();if(!m.on||!m.items.length)return'';return"\n\nLONG-TERM MEMORY about this user (saved from earlier chats; treat as true unless the user corrects it; if a fact changes, use the newest; do not recite this list unless asked):\n"+m.items.slice(0,40).map(x=>'- '+x.text).join('\n')};
+function memToggle(v){const m=MEMS();m.on=!!v;W(MK(),m);toast(v?'Memory on':'Memory off')}
+function memDel(id){const m=MEMS();m.items=m.items.filter(x=>x.id!=id);W(MK(),m);openMem()}
+function memClear(){if(!confirm('Delete ALL memories for this account?'))return;const m=MEMS();m.items=[];W(MK(),m);openMem()}
+function openMem(){if(!me)return;const m=MEMS();modal(`<h3>🧠 MEMORY</h3><label style="font-size:12px"><input type="checkbox" ${m.on?'checked':''} onchange="memToggle(this.checked)"> Memory on — Hexa remembers facts across chats</label><div style="font-size:11px;color:var(--t3);margin:8px 0">Say “Remember that …” to save something. Stored in this browser, for this account only. Never save passwords or card numbers.</div>${m.items.length?m.items.map(x=>`<div class="box" style="display:flex;gap:8px;align-items:center"><span style="flex:1;font-size:12px">${esc(x.text)}</span><button class="btn bs" onclick="memDel('${x.id}')">🗑</button></div>`).join(''):'<div style="font-size:12px;color:var(--t3)">No memories yet.</div>'}<div class="fl" style="margin-top:10px"><button class="btn bs" onclick="memClear()">Delete all memories</button></div>`)}
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices();
  
 /* ---- VOICE IN ---- */
@@ -648,7 +669,7 @@ function openAdmin(){
  <div class="box"><b>Global settings</b><label class="lab"><input type="checkbox" id="gm" ${g.maint?'checked':''}> Maintenance mode (blocks non-admin logins)</label><label class="lab">Announcement shown on login</label><input class="in" id="gn" value="${esc(g.note)}"><button class="btn" style="margin-top:10px" onclick="admSave()">Save</button></div>
  <div class="box"><b>System logs</b><table>${L('hx_log',[]).slice(0,25).map(l=>`<tr><td>${new Date(l.t).toLocaleTimeString()}</td><td>${esc(l.u)}</td><td>${esc(l.m)}</td></tr>`).join('')||'<tr><td>No logs</td></tr>'}</table><button class="btn bs" style="margin-top:8px" onclick="localStorage.removeItem('hx_log');openAdmin()">Clear logs</button></div>`)}
 function admKeys(e){if(!isAdmin(me))return;const p=L('hx_p_'+e,{});p.keys={};p.el={};W('hx_p_'+e,p);log('admin cleared keys '+e);openAdmin()}
-function admDel(e){if(!isAdmin(me)||!confirm('Delete '+e+'?'))return;const U=L('hx_users',{});delete U[e];W('hx_users',U);['hx_c_','hx_p_'].forEach(p=>localStorage.removeItem(p+e));W('hx_accts',L('hx_accts',[]).filter(x=>x!==e));const mm_=M();delete mm_[e];W('hx_mem',mm_);log('admin deleted '+e);openAdmin()}
+function admDel(e){if(!isAdmin(me)||!confirm('Delete '+e+'?'))return;const U=L('hx_users',{});delete U[e];W('hx_users',U);['hx_c_','hx_p_','hx_mem_'].forEach(p=>localStorage.removeItem(p+e));W('hx_accts',L('hx_accts',[]).filter(x=>x!==e));const mm_=M();delete mm_[e];W('hx_mem',mm_);log('admin deleted '+e);openAdmin()}
 function admSave(){if(!isAdmin(me))return;W('hx_g',Object.assign({},G(),{maint:$('gm').checked,note:$('gn').value.trim()}));log('admin saved global settings');toast('Saved')}
  
 /* ---- LIVE LOGIN BACKGROUND: slow-zoom artwork + pulsing halo + drifting embers ---- */
