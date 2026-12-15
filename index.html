@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en" translate="no" class="notranslate"><head><meta charset="UTF-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Hexa AI - Your Personal AI Assistant</title>
-<meta name="description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
+<meta name="description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <link rel="icon" type="image/svg+xml" href="https://sandeshn839-lgtm.github.io/sandesh-clone/favicon.svg">
@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Hexa AI">
 <meta property="og:title" content="Hexa AI - Your Personal AI Assistant">
-<meta property="og:description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
+<meta property="og:description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
 <meta property="og:url" content="https://sandeshn839-lgtm.github.io/sandesh-clone/">
 <meta property="og:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -18,9 +18,9 @@
 <meta property="og:image:alt" content="Hexa AI logo and the text Your smart AI assistant">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Hexa AI - Your Personal AI Assistant">
-<meta name="twitter:description" content="Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.">
+<meta name="twitter:description" content="Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.">
 <meta name="twitter:image" content="https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png">
-<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Meet Hexa AI, your intelligent AI assistant for conversations, voice, learning, coding, research, and everyday questions.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Hexa AI", "url": "https://sandeshn839-lgtm.github.io/sandesh-clone/", "description": "Experience Hexa AI, your smart AI assistant. Chat with AI, use voice features, and explore more.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any (web browser)", "image": "https://sandeshn839-lgtm.github.io/sandesh-clone/og-image.png", "inLanguage": "en"}</script>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
@@ -265,7 +265,7 @@ const LANGS={'en-US':'English','ne-NP':'नेपाली (Nepali)','hi-IN':'�
 const LNAME={'en-US':'English','ne-NP':'Nepali','hi-IN':'Hindi','bn-BD':'Bengali','ur-PK':'Urdu','es-ES':'Spanish','fr-FR':'French','de-DE':'German','it-IT':'Italian','pt-BR':'Portuguese','ru-RU':'Russian','ja-JP':'Japanese','zh-CN':'Chinese (Simplified)','ko-KR':'Korean','ar-SA':'Arabic','tr-TR':'Turkish','id-ID':'Indonesian','th-TH':'Thai','vi-VN':'Vietnamese','nl-NL':'Dutch','pl-PL':'Polish','sw-KE':'Swahili'};
 const APPS={youtube:'youtube.com',gmail:'mail.google.com',google:'google.com',facebook:'facebook.com',instagram:'instagram.com',github:'github.com',netflix:'netflix.com',spotify:'open.spotify.com',whatsapp:'web.whatsapp.com',maps:'maps.google.com',x:'x.com',linkedin:'linkedin.com'};
 /* provider → endpoint map (dropdown values must match these keys) */
-const PROV={groq:{n:'Groq',u:'https://api.groq.com/openai/v1/chat/completions',m:'openai/gpt-oss-120b',f:'openai/gpt-oss-20b'},openai:{n:'OpenAI (ChatGPT)',u:'https://api.openai.com/v1/chat/completions',m:'gpt-4o-mini'},gemini:{n:'Google Gemini',m:['gemini-2.5-flash','gemini-2.0-flash']},claude:{n:'Claude',u:'https://api.anthropic.com/v1/messages',m:'claude-sonnet-4-5'},cloudflare:{n:'Cloudflare Workers AI (Worker v2)',m:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'}};
+const PROV={groq:{n:'Groq',u:'https://api.groq.com/openai/v1/chat/completions',m:'openai/gpt-oss-120b',f:'openai/gpt-oss-20b'},openai:{n:'OpenAI (ChatGPT)',u:'https://api.openai.com/v1/chat/completions',m:'gpt-4o-mini'},gemini:{n:'Google Gemini',m:['gemini-2.5-flash','gemini-3.6-flash']},claude:{n:'Claude',u:'https://api.anthropic.com/v1/messages',m:'claude-sonnet-4-5'},cloudflare:{n:'Cloudflare Workers AI (Worker v2)',m:'@cf/meta/llama-3.3-70b-instruct-fp8-fast'}};
 /* Retired Groq model IDs (shut down by Groq) -> supported replacements. Applied to any model name previously saved in this browser. IDs are passed on unchanged otherwise (including ones containing "/"). */
 const GROQ_LEGACY={'llama-3.3-70b-versatile':'openai/gpt-oss-120b','llama-3.1-8b-instant':'openai/gpt-oss-20b','meta-llama/llama-4-scout-17b-16e-instruct':'openai/gpt-oss-120b'};
 const fixModel=(pv,m)=>(pv=='groq'&&Object.prototype.hasOwnProperty.call(GROQ_LEGACY,m))?GROQ_LEGACY[m]:m;
@@ -358,7 +358,7 @@ function detectLang(t,cur){
  if(has(/[\uAC00-\uD7AF]/))return'ko-KR';
  if(has(/[\u4E00-\u9FFF]/))return'zh-CN';
  if(has(/[\u0E00-\u0E7F]/))return'th-TH';
- if(has(/[ăâđêôơưĂÂĐÊÔƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/))return'vi-VN';
+ if(has(/[ăđơưĂĐƠƯạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/))return'vi-VN';
  const w=t.split(/\s+/).filter(Boolean).length;
  {const rh=_cnt(_RH,t);if(rh>=3&&rh>_cnt(_EN,t))return'hi-IN'}
  const s={'es-ES':_cnt(_ES,t),'fr-FR':_cnt(_FR,t),'de-DE':_cnt(_DE,t),'it-IT':_cnt(_IT,t),'pt-BR':_cnt(_PT,t)},e=_cnt(_EN,t);
@@ -426,7 +426,7 @@ async function siteCtx(u){
 const saveC=()=>{try{W('hx_c_'+me,chats);saveC.w=0}catch(e){if(!saveC.w){saveC.w=1;toast('⚠️ Browser storage is full — new messages stay on screen but may not be saved. Delete old chats to free space.')}}};
 function newChat(){cid='c'+Date.now();chats[cid]={title:'New Chat',t:Date.now(),msgs:[]};saveC();openChat(cid)}
 function welcome(){$('msgs').innerHTML='<div class="wl"><div class="wh">⬡</div><div class="wt">HEXA AI</div>'+(me&&isBoss(me)?'<div class="ws" style="color:var(--c);font-weight:600;margin-bottom:10px">👑 Welcome back, Boss — creator of HEXA.</div>':'')+'<div class="ws">Your intelligent bestie. Ask anything, talk with 🎤, point the 📷 camera at something, write code, open apps. Try <b style="color:var(--c)">"open YouTube"</b>.</div></div>'}
-function openChat(id){cid=id;const c=chats[id];chatHistory=c.msgs;$('msgs').innerHTML='';chatHistory.length?chatHistory.forEach(m=>addMsg(m.role,m.content,false)):welcome();renderList();tab('chat')}
+function openChat(id){siteData='';cid=id;const c=chats[id];chatHistory=c.msgs;$('msgs').innerHTML='';chatHistory.length?chatHistory.forEach(m=>addMsg(m.role,m.content,false)):welcome();renderList();tab('chat')}
 function renderList(){const el=$('clist');el.innerHTML='';Object.entries(chats).sort((a,b)=>b[1].t-a[1].t).forEach(([id,c])=>{const d=document.createElement('div');d.className='si'+(id==cid?' act':'');d.innerHTML=`<span>💬 ${esc(c.title)}</span><span>🗑</span>`;d.onclick=()=>openChat(id);d.lastChild.onclick=e=>{e.stopPropagation();delete chats[id];saveC();const k=Object.keys(chats);k.length?openChat(k[0]):newChat()};el.appendChild(d)})}
 function clearChat(){if(!confirm('Clear this chat?'))return;chats[cid].msgs=[];chats[cid].sum=null;chats[cid].title='New Chat';saveC();openChat(cid)}
 function md(t){t=stripGL(t);return t.split('```').map((s,i)=>i%2?`<pre><code>${esc(s.replace(/^[\w+-]*\n/,''))}</code></pre>`:esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer" style="color:var(--c);text-decoration:underline">$1</a>').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`\n]+)`/g,'<code>$1</code>').replace(/\n/g,'<br>')).join('')}
@@ -478,7 +478,7 @@ async function ask(msgs,sys,prov,key,im,web){
   if(le)throw le}
  if(prov=='gemini'){
   const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:h.map((m,i)=>({role:m.role=='assistant'?'model':'user',parts:i==last&&im?[{text:m.content},{inline_data:{mime_type:mt,data:b64}}]:[{text:m.content}]}))});
-  let err;for(const m of c.m){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{...H,'x-goog-api-key':key},body});
+  let err;for(const m of c.m){const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{...H,'x-goog-api-key':key},body});
    if(r.status==404){err=Error('Model '+m+' not available');continue}
    const j=await J(r);const t=(j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts||[]).map(x=>x.text||'').join('');if(!t)throw Error(j.promptFeedback?'Blocked: '+(j.promptFeedback.blockReason||'safety'):'Empty response');return t}
   throw err}
@@ -498,7 +498,7 @@ async function send(){
   let wq=null;if(!im){const sm=t.match(/^(?:hexa[, ]+)?(?:search|look ?up|google|research|find out|найди|поищи|खोजो|ढूंढो)\s+(?:the\s+)?(?:web|internet|online)?\s*(?:for|about)?\s*(.+)$/i);if(sm)wq=sm[1].trim();else if(P().web||needsWeb(t))wq=t}
  if(sitePending)wq=null;
  busy=true;setS(sitePending?'🌐 Analyzing website…':wq?'🔎 Searching the web…':'Thinking…','a','thinking');const th=addMsg('assistant','',false,true);
- try{if(sitePending){siteData=await siteCtx(sitePending)}let out=await askCtx(im,wq);if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
+ try{if(sitePending){siteData=await siteCtx(sitePending)}let out=await askCtx(im,wq);if(/^WEBSITE ANALYSIS FAILED/.test(siteData))siteData='';if(!wq&&!im&&/(?:can(?:'|’)?t|cannot|unable|not able|don(?:'|’)?t have|no access)[^.\n]{0,50}(?:brows|search|internet|web|open|access|live)|(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब|ऑनलाइन)[^।.\n]{0,40}(?:नहीं|नही)|नहीं कर सकता[^।.\n]{0,40}(?:सर्च|खोज|ब्राउज़|इंटरनेट|वेब)/i.test(out)){try{const o2=await askCtx(im,t);if(o2&&o2.trim())out=o2}catch(e){}}th.remove();out=stripGL(out);addMsg('assistant',out);if(P().speak)speak(out.split('\n\n**Sources:**')[0])}
  catch(e){th.remove();addMsg('assistant','⚠️ '+e.message+'\n\nCheck your key in ⋮ → Settings, or switch to the Free provider.');log('ai error: '+e.message);setS('Error','r')}
  busy=false;if($('st').textContent!='Error')rdy();if(hfPend){const q=hfPend;hfPend=null;hfRun(q)}}
 function reply(t){addMsg('assistant',t);if(P().speak)speak(t)}
@@ -749,7 +749,7 @@ function openSettings(){const p=P(),el=p.el||{};modal(`<h3>⚙ SETTINGS</h3>
  <button class="btn" style="margin-top:10px" onclick="saveGen()">Save preferences</button></div>
  <div style="font-size:11px;color:var(--t3);margin-top:12px;line-height:1.6">Keys stay in this browser's localStorage and are sent only to the provider you choose. Anyone using this browser profile could read them — use restricted keys.</div>`);
  $('sp').value=p.prov;$('em2').value=el.model||'eleven_flash_v2_5';elInit(el);$('sbg').value=p.bg||'zen';spc()}
-const MODELS={gemini:['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite','gemini-2.0-flash'],openai:['gpt-4o-mini','gpt-4o','gpt-4.1','gpt-4.1-mini','o4-mini'],groq:['openai/gpt-oss-120b','openai/gpt-oss-20b'],claude:['claude-sonnet-4-5','claude-haiku-4-5','claude-opus-4-1'],cloudflare:['@cf/meta/llama-3.3-70b-instruct-fp8-fast','@cf/meta/llama-3.1-8b-instruct','@cf/meta/llama-4-scout-17b-16e-instruct','@cf/mistral/mistral-small-3.1-24b-instruct','@cf/google/gemma-3-12b-it','@cf/qwen/qwq-32b','@cf/openai/gpt-oss-120b']};
+const MODELS={gemini:['gemini-2.5-flash','gemini-2.5-pro','gemini-2.5-flash-lite','gemini-3.6-flash'],openai:['gpt-4o-mini','gpt-4o','gpt-4.1','gpt-4.1-mini','o4-mini'],groq:['openai/gpt-oss-120b','openai/gpt-oss-20b'],claude:['claude-sonnet-4-5','claude-haiku-4-5','claude-opus-4-1'],cloudflare:['@cf/meta/llama-3.3-70b-instruct-fp8-fast','@cf/meta/llama-3.1-8b-instruct','@cf/meta/llama-4-scout-17b-16e-instruct','@cf/mistral/mistral-small-3.1-24b-instruct','@cf/google/gemma-3-12b-it','@cf/qwen/qwq-32b','@cf/openai/gpt-oss-120b']};
 const CAPS={free:'💬 Chat ✅ · 💻 Website code ✅',gemini:'💬 Chat ✅ · 💻 Website code ✅ · 🔎 live Google search ✅',openai:'💬 Chat ✅ · 💻 Website code ✅ · 🔎 live web search ✅',groq:'💬 Chat ✅ · 💻 Website code ✅',claude:'💬 Chat ✅ · 💻 Website code ✅ · 🔎 live web search ✅',cloudflare:'💬 Chat ✅ · 💻 Website code ✅ · ☁️ runs on your own Cloudflare Worker (Workers AI) — no AI key needed; the key box is only an optional Worker access key'};
 function spc(){const v=$('sp').value,mo=fixModel(v,String((P().models||{})[v]||'').trim()),ml=MODELS[v]||[];$('sk').value=P().keys[v]||'';$('sk').disabled=v=='free';$('smo').value=mo;$('smo').disabled=$('smp').disabled=v=='free';
  $('smp').innerHTML='<option value="">Default model</option>'+ml.map(m=>`<option value="${m}">${m}</option>`).join('');$('smp').value=ml.includes(mo)?mo:'';
@@ -888,7 +888,7 @@ async function webAsk(prov,key,sys,h,q){
  try{
   if(prov=='free'){for(const m of['searchgpt','gemini-search']){try{const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:hd,body:JSON.stringify({model:m,messages:[{role:'system',content:sys},...h]}),signal:TO(45000)}),j=await r.json().catch(()=>({})),x=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;if(r.ok&&x){out=x;break}}catch(e){}}}
   else if(prov=='gemini'){const body=JSON.stringify({system_instruction:{parts:[{text:sys}]},contents:h.map(m=>({role:m.role=='assistant'?'model':'user',parts:[{text:m.content}]})),tools:[{google_search:{}}]});
-   for(const m of(mdl?[mdl]:['gemini-2.5-flash','gemini-2.0-flash'])){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{...hd,'x-goog-api-key':key},body,signal:TO(60000)}),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==404)continue;break}
+   for(const m of(mdl?[mdl]:['gemini-2.5-flash','gemini-3.6-flash'])){const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+m+':generateContent',{method:'POST',headers:{...hd,'x-goog-api-key':key},body,signal:TO(60000)}),j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==404)continue;break}
     const c=(j.candidates||[])[0]||{},x=((c.content||{}).parts||[]).map(p=>p.text||'').join('').trim();if(x){out=x;src=((c.groundingMetadata||{}).groundingChunks||[]).map(g=>g.web).filter(Boolean);break}}}
   else if(prov=='openai'){const r=await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{...hd,Authorization:'Bearer '+key},body:JSON.stringify({model:mdl||'gpt-4o-mini',instructions:sys,input:h.map(m=>({role:m.role,content:m.content})),tools:[{type:'web_search_preview'}]}),signal:TO(60000)}),j=await r.json().catch(()=>({}));
    if(r.ok){const ms=(j.output||[]).filter(o=>o.type=='message');out=ms.map(o=>(o.content||[]).map(c=>c.text||'').join('')).join('\n').trim();src=ms.flatMap(o=>(o.content||[]).flatMap(c=>(c.annotations||[]).filter(a=>a.type=='url_citation').map(a=>({uri:a.url,title:a.title}))))}}
@@ -2733,8 +2733,8 @@ const q = (s, r = document) => r.querySelector(s);
 PROV.claude.m = 'claude-sonnet-5-5';
 MODELS.claude = ['claude-sonnet-5-5', 'claude-haiku-4-5'];
 PROV.gemini.m = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
-MODELS.gemini = MODELS.gemini.filter(m => m !== 'gemini-2.0-flash').concat('gemini-3.5-flash-lite');
-const RETIRED = ['claude-sonnet-4-5', 'claude-opus-4-1', 'gemini-2.0-flash'];
+MODELS.gemini = MODELS.gemini.filter(m => m !== 'gemini-3.6-flash').concat('gemini-3.5-flash-lite');
+const RETIRED = ['claude-sonnet-4-5', 'claude-opus-4-1', 'gemini-3.6-flash'];
 const dropRetired = () => {
   if (!me) return; const p = P(); let changed = false;
   for (const k in p.models || {}) if (RETIRED.includes(p.models[k])) { delete p.models[k]; changed = true; }
