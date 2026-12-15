@@ -183,6 +183,9 @@ select{max-width:100%;text-overflow:ellipsis}
 body.xfocus #hud{opacity:.12}body.xfocus #clist,body.xfocus .nav a,body.xfocus .sec,body.xfocus #toasts{display:none}
 @media(max-width:640px){#v-x{padding:12px 10px}.xg{grid-template-columns:repeat(2,minmax(0,1fr))}.xr>*{min-width:100%}#xfab{right:10px}}
 @media(prefers-reduced-motion:reduce){.cw,.ccw,.pl{animation:none}}
+.xa{margin-left:8px}.xa button,.xm1{background:none;border:0;color:inherit;cursor:pointer;font:inherit;padding:2px 6px;opacity:.65}.xa button:hover,.xa button:focus-visible,.xm1:hover,.xm1:focus-visible{opacity:1;color:var(--c)}
+.xfold{font-size:11px;color:var(--t3);padding:6px 8px 2px}.xhit{display:block;width:100%;text-align:left;background:none;border:1px solid rgba(var(--rgb),.25);border-radius:8px;color:inherit;padding:8px 10px;margin-top:6px;cursor:pointer;font-size:12px;overflow-wrap:anywhere}
+.si:focus-visible,.ncb:focus-visible,.nav a:focus-visible,.user:focus-visible{outline:2px solid var(--c)}
 </style></head><body>
 <div id="hud" data-nosnippet><video id="abg" muted loop playsinline preload="auto"></video><div class="vdim"></div><div class="grid"></div><div id="core" data-s="idle"></div></div>
  
@@ -1213,7 +1216,7 @@ HX.toDOCX = async (text, name) => {
 };
 
 /* ---- HUB + ROUTER ---- */
-const GROUPS = [['Work', ['command', 'focus', 'computer', 'history', 'budget', 'templates', 'drafts']], ['Create', ['presentation', 'spreadsheet', 'diagram', 'converter', 'screenshot', 'brand', 'social', 'forms']], ['Learn & career', ['language', 'career', 'research']], ['Together', ['meeting', 'knowledge', 'feedback']], ['Account', ['profile', 'forecast', 'privacy', 'companion']]];
+const GROUPS = [['Work', ['command', 'focus', 'computer', 'history', 'budget', 'templates', 'drafts']], ['Create', ['presentation', 'spreadsheet', 'diagram', 'converter', 'screenshot', 'brand', 'social', 'forms']], ['Learn & career', ['language', 'career', 'research']], ['Together', ['meeting', 'knowledge', 'feedback']], ['Platform', ['autopilot', 'team', 'recovery', 'memory', 'decide', 'screenu', 'sitebuilder', 'appbuilder', 'video', 'd3', 'audio', 'deepresearch', 'paper', 'livedata', 'monitor', 'graph', 'email', 'calendar', 'webhooks', 'events', 'skills', 'plugins', 'rooms', 'gateway', 'webop', 'personal', 'bench', 'trust', 'vault', 'health', 'status']], ['Account', ['profile', 'forecast', 'privacy', 'companion']]];
 let leaving = null;
 HX.go = (id, arg) => {
   if (!me) return;
@@ -2719,6 +2722,944 @@ render(el) {
   el.addEventListener('change', e => { if (e.target.name === 'on') { HX.setSetting('companion', e.target.checked); refresh(); } });
 } });
 refresh();
+})();
+</script>
+<script>
+/* Upgrade 1: bug fixes, Stop/Retry, search, branching, chat management, response controls, import/export. */
+(() => {
+const q = (s, r = document) => r.querySelector(s);
+
+/* ---- retired models ---- */
+PROV.claude.m = 'claude-sonnet-5-5';
+MODELS.claude = ['claude-sonnet-5-5', 'claude-haiku-4-5'];
+PROV.gemini.m = ['gemini-2.5-flash', 'gemini-3.5-flash-lite'];
+MODELS.gemini = MODELS.gemini.filter(m => m !== 'gemini-2.0-flash').concat('gemini-3.5-flash-lite');
+const RETIRED = ['claude-sonnet-4-5', 'claude-opus-4-1', 'gemini-2.0-flash'];
+const dropRetired = () => {
+  if (!me) return; const p = P(); let changed = false;
+  for (const k in p.models || {}) if (RETIRED.includes(p.models[k])) { delete p.models[k]; changed = true; }
+  if (changed) W('hx_p_' + me, p);
+};
+
+/* ---- time limit and Stop for AI requests ---- */
+let stopper = null;
+const AI_HOST = /^https:\/\/(text\.pollinations\.ai|api\.anthropic\.com|api\.openai\.com|api\.groq\.com|generativelanguage\.googleapis\.com)\//;
+const baseFetch = window.fetch.bind(window);
+window.fetch = (input, opts = {}) => {
+  const url = typeof input === 'string' ? input : input?.url || '';
+  if (!AI_HOST.test(url) && !(me && url === cfUrl())) return baseFetch(input, opts);
+  const c = new AbortController(), abort = () => c.abort();
+  for (const s of [opts.signal, stopper?.signal]) if (s) { if (s.aborted) abort(); else s.addEventListener('abort', abort, { once: true }); }
+  setTimeout(() => c.abort(new DOMException('The AI took longer than 2 minutes to answer', 'TimeoutError')), 120000);
+  return baseFetch(input, { ...opts, signal: c.signal });
+};
+
+/* ---- response controls ---- */
+const STYLE = {
+  length: ['Length', { '': 'Default', short: 'Short', detailed: 'Detailed' }],
+  tone: ['Tone', { '': 'Default', friendly: 'Friendly', professional: 'Professional', direct: 'Direct' }],
+  format: ['Format', { '': 'Default', paragraphs: 'Plain paragraphs', bullets: 'Bullet points', steps: 'Numbered steps' }],
+  level: ['Technical level', { '': 'Default', beginner: 'Beginner', intermediate: 'Intermediate', expert: 'Expert' }]
+};
+const styleRule = () => {
+  const s = P().style || {}, r = Object.keys(STYLE).filter(k => s[k] && STYLE[k][1][s[k]]).map(k => `${STYLE[k][0]}: ${STYLE[k][1][s[k]]}`);
+  return r.length ? '\n\nRESPONSE STYLE chosen by the user (follow unless they ask otherwise): ' + r.join('; ') + '.' : '';
+};
+window.hxStyle = () => {
+  const s = P().style || {};
+  modal(`<h3>🎛 RESPONSE STYLE</h3>${Object.entries(STYLE).map(([k, [name, o]]) => `<label class="lab">${name}</label><select class="in" data-k="${k}">${Object.entries(o).map(([v, t]) => `<option value="${v}"${(s[k] || '') === v ? ' selected' : ''}>${t}</option>`).join('')}</select>`).join('')}<div class="fl"><button class="btn" id="xsty">Save</button></div>`);
+  $('xsty').onclick = () => { const p = P(); p.style = {}; document.querySelectorAll('#mb [data-k]').forEach(e => p.style[e.dataset.k] = e.value); W('hx_p_' + me, p); $('modal').classList.remove('on'); toast('Response style saved'); };
+};
+
+/* ---- send: reply stays in its own chat, per-chat website data, Stop, Retry ---- */
+const sndBtn = q('.snd');
+const setBusyUI = on => { sndBtn.textContent = on ? '■' : '➤'; sndBtn.title = on ? 'Stop' : 'Send'; sndBtn.setAttribute('aria-label', on ? 'Stop reply' : 'Send message'); };
+const lastImages = {};
+async function askIn(hist, im, wq) {
+  let le;
+  for (const f of [1, 0.5]) {
+    try { const pl = await ctxPlan(sysP() + styleRule(), hist, f); return await ask(pl.msgs.map(x => ({ ...x })), pl.sys, null, null, im, wq); }
+    catch (e) { le = e; if (f === 1 && CTXERR.test(String(e?.message))) continue; throw e; }
+  }
+  throw le;
+}
+const deliver = (id, content, extra) => {
+  if (!chats[id]) return null; // the chat was deleted while waiting
+  if (id === cid) { const w = addMsg('assistant', content); Object.assign(chats[id].msgs.at(-1), extra || {}); saveC(); return w; }
+  chats[id].msgs.push({ role: 'assistant', content, ...extra }); chats[id].t = Date.now(); saveC(); renderList(); toast('Reply saved in “' + chats[id].title + '”');
+  return null;
+};
+async function answer(id, t, im, freeOnce) {
+  const chat = chats[id], hist = chat.msgs;
+  busy = true; stopper = new AbortController(); setBusyUI(true);
+  let sitePending = null, wq = null;
+  if (!im) {
+    sitePending = siteIntent(t);
+    const sm = t.match(/^(?:hexa[, ]+)?(?:search|look ?up|google|research|find out|найди|поищи|खोजो|ढूंढो)\s+(?:the\s+)?(?:web|internet|online)?\s*(?:for|about)?\s*(.+)$/i);
+    if (sm) wq = sm[1].trim(); else if (P().web || needsWeb(t)) wq = t;
+    if (sitePending) wq = null;
+  }
+  const p = P(), prov = p.prov;
+  if (wq && !freeOnce && ['groq', 'cloudflare'].includes(prov)) toast('🔎 Live search uses the free Pollinations service for this message');
+  setS(sitePending ? '🌐 Analyzing website…' : wq ? '🔎 Searching the web…' : 'Thinking…', 'a', 'thinking');
+  const th = addMsg('assistant', '', false, true);
+  const stop = stopper.signal;
+  try {
+    if (sitePending) { chat.site = await siteCtx(sitePending); saveC(); }
+    siteData = chat.site || '';
+    if (freeOnce) { p.prov = 'free'; W('hx_p_' + me, p); }
+    let out;
+    try { out = await askIn(hist, im, wq); }
+    finally { if (freeOnce) { const n = P(); n.prov = prov; W('hx_p_' + me, n); } }
+    if (stop.aborted) throw new DOMException('Stopped', 'AbortError');
+    th.remove(); out = stripGL(out); deliver(id, out);
+    if (P().speak && id === cid) speak(out.split('\n\n**Sources:**')[0]);
+  } catch (e) {
+    th.remove();
+    const stopped = stop.aborted;
+    deliver(id, stopped ? '⚠️ Stopped.' : '⚠️ ' + e.message + '\n\nCheck your key in ⋮ → Settings, or retry.', { retry: true });
+    if (!stopped) { log('ai error: ' + e.message); setS('Error', 'r'); }
+  }
+  siteData = ''; busy = false; stopper = null; setBusyUI(false); decorate();
+  if ($('st').textContent !== 'Error') rdy();
+  if (hfPend) { const x = hfPend; hfPend = null; hfRun(x); }
+}
+send = async function () {
+  const t = $('inp').value.trim(); if ((!t && !img) || busy) return;
+  const im = img; $('inp').value = ''; $('inp').style.height = ''; rmImg(); tab('chat');
+  if (!chats[cid]) newChat();
+  const id = cid, shown = t || 'What do you see in this photo? Describe it in detail.';
+  addMsg('user', (im ? '📷 ' : '') + shown); memCapture(t); if (im) lastImages[id] = im;
+  let lr = null;
+  if (!im && t) {
+    lr = langRequest(t);
+    if (lr) { autoLang = false; lang = lr; $('lang').value = lr; const x = P(); x.lang = lr; x.lv = 21; W('hx_p_' + me, x); }
+    else if (autoLang) { const d = detectLang(t, lang); if (d) lang = d; }
+  }
+  if (!im && !lr && browserCmd(t)) return decorate();
+  await answer(id, lr ? t : shown, im);
+};
+sndBtn.onclick = () => { if (busy && stopper) { stopper.abort(); stopSpeak(); } else send(); };
+
+/* Retry / Regenerate: replace the last reply, without repeating the question */
+window.hxRetry = async freeOnce => {
+  const c = chats[cid]; if (busy || !c) return;
+  const m = c.msgs; if (m.at(-1)?.role === 'assistant') m.pop();
+  const u = m.at(-1); if (u?.role !== 'user') return toast('Nothing to retry');
+  saveC(); openChat(cid);
+  const im = u.content.startsWith('📷 ') ? lastImages[cid] || null : null;
+  if (u.content.startsWith('📷 ') && !im) toast('The photo is no longer available. Attach it again for a visual answer.');
+  await answer(cid, u.content.replace(/^📷 /, ''), im, freeOnce);
+};
+
+/* ---- message actions: copy, branch, regenerate ---- */
+function decorate() {
+  const nodes = [...document.querySelectorAll('#msgs > .mw')], c = chats[cid]; if (!c) return;
+  document.querySelectorAll('#msgs .xa').forEach(e => e.remove());
+  nodes.forEach((w, i) => {
+    const m = c.msgs[i], bar = q('.mt', w); if (!m || !bar) return;
+    const box = document.createElement('span'); box.className = 'xa';
+    const add = (label, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; box.appendChild(b); };
+    add('⧉', 'Copy message', () => navigator.clipboard.writeText(m.content).then(() => toast('Copied'), () => toast('Copy was blocked')));
+    add('⑂', 'Branch a new chat from here', () => branch(cid, i));
+    if (i === nodes.length - 1 && m.role === 'assistant') {
+      add('↻', m.retry ? 'Retry' : 'Regenerate reply', () => hxRetry(false));
+      if (m.retry && P().prov !== 'free') add('↻ Free AI', 'Retry once with the free AI service', () => hxRetry(true));
+    }
+    bar.appendChild(box);
+  });
+}
+const newId = () => 'c' + Date.now() + Math.random().toString(36).slice(2, 5);
+function branch(from, i) {
+  if (busy) return toast('Wait for the reply, or stop it first');
+  const s = chats[from], id = newId();
+  chats[id] = { title: ('⑂ ' + s.title).slice(0, 60), t: Date.now(), msgs: s.msgs.slice(0, i + 1).map(m => ({ ...m })), folder: s.folder, from };
+  if (s.site) chats[id].site = s.site;
+  saveC(); openChat(id); toast('Branched. The original chat is unchanged.');
+}
+const baseOpen = openChat;
+openChat = function (id) { baseOpen(id); decorate(); };
+
+/* ---- chat list: pin, folders, rename, export, confirmed delete, keyboard ---- */
+const byOrder = (a, b) => (!!b[1].pin - !!a[1].pin) || b[1].t - a[1].t;
+const clickable = (el, fn) => { el.tabIndex = 0; el.setAttribute('role', 'button'); el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === el) { e.preventDefault(); fn ? fn() : el.click(); } }; };
+renderList = function () {
+  const el = $('clist'); el.innerHTML = '';
+  const all = Object.entries(chats).sort(byOrder), folders = [...new Set(all.map(x => x[1].folder || ''))].sort((a, b) => !a - !b || a.localeCompare(b));
+  for (const f of folders) {
+    if (f) { const h = document.createElement('div'); h.className = 'xfold'; h.textContent = '📁 ' + f; el.appendChild(h); }
+    for (const [id, c] of all.filter(x => (x[1].folder || '') === f)) {
+      const d = document.createElement('div'); d.className = 'si' + (id === cid ? ' act' : '');
+      d.innerHTML = `<span>${c.pin ? '📌' : '💬'} ${esc(c.title)}</span><button type="button" class="xm1" aria-label="Chat options">⋯</button>`;
+      d.onclick = () => openChat(id); clickable(d);
+      d.lastChild.onclick = e => { e.stopPropagation(); manage(id); };
+      el.appendChild(d);
+    }
+  }
+};
+function manage(id) {
+  const c = chats[id]; if (!c) return;
+  modal(`<h3>💬 CHAT OPTIONS</h3><label class="lab">Name</label><input class="in" id="xcn" maxlength="60" value="${esc(c.title)}"><label class="lab">Folder (empty = none)</label><input class="in" id="xcf" maxlength="30" value="${esc(c.folder || '')}">
+    <div class="fl"><button class="btn" id="xcs">Save</button><button class="btn bs" id="xcp1">${c.pin ? 'Unpin' : '📌 Pin'}</button><button class="btn bs" id="xcm">⬇ Markdown</button><button class="btn bs" id="xcj">⬇ JSON</button><button class="btn bs" id="xcd" style="color:var(--r)">Delete</button></div>`);
+  const done = () => { saveC(); renderList(); $('modal').classList.remove('on'); };
+  $('xcs').onclick = () => { c.title = $('xcn').value.trim() || c.title; c.folder = $('xcf').value.trim(); done(); };
+  $('xcp1').onclick = () => { c.pin = !c.pin; done(); };
+  $('xcm').onclick = () => save(fileName(c.title) + '.md', toMd(c), 'text/markdown');
+  $('xcj').onclick = () => save(fileName(c.title) + '.json', JSON.stringify({ app: 'hexa', version: 1, chats: [pack(c)] }, null, 2), 'application/json');
+  $('xcd').onclick = () => {
+    if (!confirm('Delete “' + c.title + '”? This cannot be undone.')) return;
+    delete chats[id]; saveC(); $('modal').classList.remove('on');
+    if (id !== cid) return renderList();
+    const next = Object.entries(chats).sort(byOrder)[0]; next ? openChat(next[0]) : newChat();
+  };
+}
+const baseClear = clearChat;
+clearChat = function () { baseClear(); const c = chats[cid]; if (c && !c.msgs.length) { delete c.site; saveC(); } };
+
+/* ---- import and export ---- */
+const fileName = s => s.replace(/[^\p{L}\p{M}\p{N} _-]/gu, '').trim().slice(0, 50) || 'chat';
+const save = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const toMd = c => `# ${c.title}\n\n` + c.msgs.map(m => `**${m.role === 'user' ? 'You' : 'Hexa'}:**\n\n${m.content}`).join('\n\n---\n\n');
+const pack = c => ({ title: c.title, t: c.t, folder: c.folder || '', pin: !!c.pin, msgs: c.msgs.map(m => ({ role: m.role, content: m.content })) });
+window.hxExportAll = () => save('hexa-chats.json', JSON.stringify({ app: 'hexa', version: 1, chats: Object.values(chats).filter(c => c.msgs.length).map(pack) }, null, 2), 'application/json');
+window.hxImport = async file => {
+  try {
+    if (file.size > 5e6) throw Error('The file is larger than 5 MB');
+    let j; try { j = JSON.parse(await file.text()); } catch { throw Error('This is not a JSON file'); }
+    const list = Array.isArray(j?.chats) ? j.chats : null; if (!list) throw Error('This is not a Hexa chat export');
+    const added = [];
+    for (const c of list.slice(0, 200)) {
+      const msgs = (Array.isArray(c?.msgs) ? c.msgs : []).slice(0, 2000)
+        .filter(m => (m?.role === 'user' || m?.role === 'assistant') && typeof m.content === 'string')
+        .map(m => ({ role: m.role, content: m.content.slice(0, 100000) }));
+      if (!msgs.length) continue;
+      const id = newId();
+      chats[id] = { title: String(c.title || 'Imported chat').slice(0, 60), t: +c.t || Date.now(), folder: String(c.folder || '').slice(0, 30), pin: !!c.pin, msgs };
+      added.push(id);
+    }
+    if (!added.length) throw Error('No chats found in the file');
+    try { W('hx_c_' + me, chats); } catch { added.forEach(id => delete chats[id]); throw Error('Not enough browser storage for this import'); }
+    renderList(); $('modal').classList.remove('on'); toast('Imported ' + added.length + ' chat(s)');
+  } catch (e) { toast('⚠️ ' + e.message); }
+};
+
+/* ---- universal search ---- */
+const sources = () => {
+  const out = [], add = (type, title, text, open) => out.push({ type, title: String(title || ''), text: String(text || ''), open });
+  for (const [id, c] of Object.entries(chats)) c.msgs.forEach(m => add('Chats', c.title, m.content, () => openChat(id)));
+  MEMS().items.forEach(m => add('Memories', 'Memory', m.text, openMem));
+  WS().p.forEach(p => add('Projects', p.n, [p.notes, ...p.tasks.map(t => t.t)].join(' · '), () => { tab('studio'); st('ws'); }));
+  const h = HB();
+  h.goals.forEach(g => add('Planner', 'Goal', g.t, () => { tab('hub'); hb('plan'); }));
+  h.jn.forEach(j => add('Planner', 'Journal', j.x, () => { tab('hub'); hb('plan'); }));
+  h.kb.forEach(k => add('Knowledge', 'Note', k.x, () => { tab('hub'); hb('know'); }));
+  const where = { task: 'command', draft: 'drafts', source: 'research', article: 'knowledge', template: 'templates', presentation: 'presentation', sheet: 'spreadsheet', diagram: 'diagram', post: 'social', brand: 'brand', form: 'forms', meeting: 'meeting', resume: 'career', job: 'career', history: 'history', vocab: 'language' };
+  for (const [kind, feature] of Object.entries(where)) HX.list(kind).forEach(i => add('Saved work', i.title, JSON.stringify(i.data, (k, v) => typeof v === 'string' && v.startsWith('data:') ? '' : v), () => HX.go(feature)));
+  return out;
+};
+window.hxSearch = () => {
+  const key = 'hx_search_' + me, past = () => L(key, []);
+  modal(`<h3>🔍 SEARCH</h3><input class="in" id="xsq" placeholder="Search chats, memories, projects, saved work" maxlength="200" aria-label="Search"><div class="fl"><select class="in" id="xsf" style="width:auto" aria-label="Filter">${['Everything', 'Chats', 'Memories', 'Projects', 'Planner', 'Knowledge', 'Saved work'].map(x => `<option>${x}</option>`).join('')}</select><button class="btn" id="xsg">Search</button><button class="btn bs" id="xse">⬇ Export chats</button><label class="btn bs">⬆ Import chats<input type="file" id="xsi" accept=".json,application/json" hidden></label></div><div id="xsh"></div><div id="xsr" aria-live="polite"></div>`);
+  const history = () => { const h = $('xsh'); h.innerHTML = ''; past().forEach(x => { const b = document.createElement('button'); b.className = 'btn bs'; b.textContent = x; b.onclick = () => { $('xsq').value = x; run(); }; h.appendChild(b); }); if (past().length) { const b = document.createElement('button'); b.className = 'btn bs'; b.textContent = 'Clear history'; b.onclick = () => { localStorage.removeItem(key); history(); }; h.appendChild(b); } };
+  const run = () => {
+    const text = $('xsq').value.trim().toLowerCase(), r = $('xsr'); if (!text) return;
+    W(key, [text, ...past().filter(x => x !== text)].slice(0, 6)); history();
+    const words = text.split(/\s+/), f = $('xsf').value;
+    const hits = sources().filter(s => f === 'Everything' || s.type === f)
+      .map(s => { const hay = (s.title + ' ' + s.text).toLowerCase(); return { ...s, score: words.every(w => hay.includes(w)) ? (hay.includes(text) ? 2 : 1) + (s.title.toLowerCase().includes(text) ? 2 : 0) : 0 }; })
+      .filter(s => s.score).sort((a, b) => b.score - a.score).slice(0, 40);
+    r.innerHTML = hits.length ? '' : '<p class="xm">No matches.</p>';
+    for (const s of hits) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'xhit';
+      const at = Math.max(0, s.text.toLowerCase().indexOf(words[0]) - 40);
+      b.innerHTML = `<b>${esc(s.type)} · ${esc(s.title.slice(0, 60))}</b><br>${esc(s.text.slice(at, at + 160))}`;
+      b.onclick = () => { $('modal').classList.remove('on'); s.open(); };
+      r.appendChild(b);
+    }
+  };
+  $('xsg').onclick = run; $('xsq').onkeydown = e => { if (e.key === 'Enter') run(); };
+  $('xse').onclick = hxExportAll; $('xsi').onchange = e => e.target.files[0] && hxImport(e.target.files[0]);
+  history(); $('xsq').focus();
+};
+addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && me) { e.preventDefault(); hxSearch(); }
+  if (e.key === 'Escape') $('modal').classList.remove('on');
+});
+
+/* ---- commands: only clear requests open tabs ---- */
+const baseCmd = browserCmd;
+browserCmd = function (raw) {
+  const t = normCmd(String(raw || '').trim().replace(/^(?:hey |hi |ok |okay )?hexa[, ]*/i, '').replace(/\s+dot\s+/gi, '.').replace(/[.!?।]+$/, '').replace(/\s+please$/i, '').trim());
+  let m;
+  if ((m = t.match(/^(?:play|watch)\s+(.+)$/i)) && !/\b(on youtube|song|songs|music|video|trailer)\b/i.test(m[1])) return false;
+  if (!/\sand\s+search\b/i.test(t) && (m = t.match(/^(?:open|launch|go to|visit|navigate to|take me to)\s+(.+)$/i))) {
+    const full = m[1].toLowerCase().replace(/^the\s+/, ''), name = full.replace(/^website\s+/, '').replace(/\s+(website|site|app|in (a )?new tab)$/, '');
+    const explicit = name !== full, domain = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/.test(name);
+    if (!APPS[name] && !SEARCH[name] && !domain && !explicit && !/^(a )?new chat$/.test(name)) return false;
+  }
+  return baseCmd(raw);
+};
+
+/* ---- unsafe project names in Hexa Hub search ---- */
+const baseItems = knItems;
+knItems = function () { return baseItems().map(([label, text]) => [esc(label), text]); };
+
+/* ---- generated code runs only when Preview is pressed; no double runs ---- */
+const once = (fn, before) => { let on = false; return async function (...a) { if (on) return toast('Already working on it'); on = true; const undo = before?.(); try { return await fn.apply(this, a); } finally { undo?.(); on = false; } }; };
+genCode = once(genCode, () => { const real = prev; prev = () => {}; return () => { prev = real; }; });
+agPlanGo = once(agPlanGo); agRun = once(agRun); dxRun = once(dxRun);
+
+/* ---- cloud: one local account per cloud sign-in; unsynced memories are kept ---- */
+const OWNER = 'hx_cloud_owner';
+const foreign = () => { if (!CT() || !me) return false; const o = localStorage.getItem(OWNER); if (!o) { localStorage.setItem(OWNER, me); return false; } return o !== me; };
+const baseCloud = cloud;
+cloud = async function (path, m, b) {
+  const signing = /^\/api\/(login|register)$/.test(path);
+  if (!signing && foreign()) throw Error('The cloud sign-in belongs to another account on this device');
+  const r = await baseCloud(path, m, b);
+  if (signing) localStorage.setItem(OWNER, me);
+  return r;
+};
+const baseSync = cloudSync;
+cloudSync = async function (quiet) {
+  if (!CT() || !me) return baseSync.call(this, quiet);
+  if (foreign()) { if (!quiet) toast('☁️ The cloud sign-in belongs to another account on this device'); return; }
+  const local = MEMS().items.filter(x => !x.sid);
+  await baseSync.call(this, quiet);
+  const m = MEMS(), missing = local.filter(x => !m.items.some(y => y.text === x.text || (x.k && y.k === x.k)));
+  if (!missing.length) return;
+  m.items = missing.concat(m.items).slice(0, 100); W(MK(), m);
+  cloud('/api/memories/bulk', 'POST', { items: missing.map(x => ({ text: x.text, key: x.k })) }).catch(() => {});
+};
+const baseOpenCloud = openCloud;
+openCloud = async function () {
+  if (!me || !foreign()) return baseOpenCloud();
+  modal('<h3>☁️ CLOUD ACCOUNT</h3><p class="xm">Another account on this device is signed in to the cloud. Sign it out to use your own.</p><div class="fl"><button class="btn bs" id="xco">Sign out of cloud</button></div>');
+  $('xco').onclick = () => { ['hx_cloud_tok', 'hx_cloud_role', OWNER].forEach(k => localStorage.removeItem(k)); openCloud(); };
+};
+const baseOut = cloudOut;
+cloudOut = async function (del) { await baseOut(del); if (!CT()) localStorage.removeItem(OWNER); };
+
+/* ---- buttons in the existing bars, keyboard access ---- */
+q('#sb button[onclick="openCloud()"]').insertAdjacentHTML('afterend', ' <button class="btn bs" type="button" title="Response style" onclick="hxStyle()">🎛 Style</button>');
+document.querySelector('#sb .sec').insertAdjacentHTML('beforeend', ' <button type="button" class="xm1" title="Search (Ctrl+K)" aria-label="Search everything" onclick="hxSearch()">🔍</button>');
+document.querySelectorAll('#sb .ncb, #sb .nav a, #urow').forEach(e => clickable(e));
+document.querySelectorAll('.ib .ia, .mic, .hb, .sbt').forEach(e => { if (!e.getAttribute('aria-label')) e.setAttribute('aria-label', e.title || 'Menu'); });
+
+const baseInit = initApp;
+initApp = function (...a) { dropRetired(); const r = baseInit.apply(this, a); siteData = ''; decorate(); return r; };
+if (me) { dropRetired(); renderList(); decorate(); }
+})();
+</script>
+<script>
+/* Platform 1: shared layer (limits, trust log, errors, events), Autopilot, Specialist Team, Screen, Memory, Decisions, Email, Calendar, Webhooks, Events. Everything here runs in the browser; server parts are reported as blocked. */
+(() => {
+const E = HX.E, S = (k, d) => L('hx_p3_' + k + '_' + me, d), SW = (k, v) => { try { W('hx_p3_' + k + '_' + me, v); } catch (e) { toast('⚠️ Browser storage is full'); } };
+const P3 = HX.p3 = { E, S, SW, STAT: {}, ORDER: [], LIM: 200 };
+P3.feat = (id, icon, name, desc, status, render) => { P3.STAT[id] = [icon + ' ' + name, status[0], status[1]]; P3.ORDER.push(id); HX.feature({ id, icon, name, desc, render }); };
+P3.blocked = (el, why, needs) => { el.innerHTML = `<div class="xbox"><b>BLOCKED BY CONFIGURATION</b><p>${E(why)}</p><p><b>Needs:</b></p><ul>${needs.map(n => `<li>${E(n)}</li>`).join('')}</ul><p class="xm">Nothing here is simulated. No button is shown for work that cannot run.</p></div>`; };
+const pre = t => `<pre class="xo" style="white-space:pre-wrap;overflow-wrap:anywhere">${E(t)}</pre>`;
+P3.pre = pre;
+
+/* ---- shared reliability: daily AI limit, AI activity log, error log, retries ---- */
+P3.pai = async (prompt, sys, o = {}) => {
+  const u = S('lim', { d: '', n: 0 }); if (u.d !== HX.day()) { u.d = HX.day(); u.n = 0; }
+  if (u.n >= P3.LIM) throw Error('Daily limit of ' + P3.LIM + ' platform AI calls reached. It resets tomorrow.');
+  u.n++; SW('lim', u);
+  if (o.json) return HX.aiJSON('chat', prompt, sys);
+  if (o.web) {
+    if (!HX.online()) throw Error('You are offline');
+    setS('Searching…', 'a', 'thinking');
+    try { return await ask([{ role: 'user', content: prompt }], sys + ` Reply in ${LNAME[lang]}. Never invent facts, figures, dates or links.`, null, null, null, o.web === true ? prompt : o.web); } finally { rdy(); }
+  }
+  return HX.ai('chat', prompt, sys, o.img);
+};
+P3.retry = async (fn, tries = 3) => { let le; for (let i = 0; i < tries; i++) { try { return await fn(); } catch (e) { le = e; if (/key|401|403|quota|limit reached/i.test(e.message) || i === tries - 1) break; await new Promise(z => setTimeout(z, 800 * 2 ** i)); } } throw le; };
+const baseAsk = ask;
+ask = async function (msgs, sys, prov, key, im, web) {
+  const t0 = Date.now(), rec = { t: t0, prov: prov || P().prov, web: !!web, img: !!im, chars: JSON.stringify(msgs).length + String(sys || '').length };
+  try { const r = await baseAsk.apply(this, arguments); rec.ok = 1; rec.src = /\*\*Sources:\*\*|https?:\/\//.test(r); return r; }
+  catch (e) { rec.ok = 0; rec.err = String(e.message).slice(0, 140); throw e; }
+  finally { rec.ms = Date.now() - t0; if (me) { const a = S('tr', []); a.unshift(rec); SW('tr', a.slice(0, 200)); } }
+};
+const errLog = m => { if (!me) return; const a = S('errs', []); a.unshift({ t: Date.now(), m: String(m).slice(0, 200) }); SW('errs', a.slice(0, 50)); };
+addEventListener('error', e => errLog(e.message)); addEventListener('unhandledrejection', e => errLog(e.reason?.message || e.reason));
+
+/* ---- event bus and rules ---- */
+let depth = 0;
+HX.emit = async (type, data = {}) => {
+  if (!me || depth > 2) return; depth++;
+  try {
+    const rules = S('rules', []).filter(r => r.on && r.trigger === type);
+    for (const r of rules) {
+      const blob = JSON.stringify(data).slice(0, 4000);
+      if (r.cond && !blob.toLowerCase().includes(r.cond.toLowerCase())) continue;
+      let res = 'ok';
+      try {
+        if (r.action === 'notify') notify('Hexa: ' + r.name, r.text || type);
+        else if (r.action === 'ai') res = (await P3.pai((r.text || 'Summarize this event.') + '\n\nEvent: ' + type + '\n' + blob, 'You process automation events. Be brief.')).slice(0, 300);
+        else if (r.action === 'webhook') res = await P3.sendHook(r.hook, { event: type, data }, type + ':' + r.id + ':' + (data.id || Math.floor(Date.now() / 60000)));
+      } catch (e) { res = 'FAILED: ' + e.message; }
+      const l = S('rlog', []); l.unshift({ t: Date.now(), rule: r.name, type, res: String(res).slice(0, 300) }); SW('rlog', l.slice(0, 100));
+    }
+  } finally { depth--; }
+};
+function notify(title, body) { toast('🔔 ' + title + (body ? ': ' + body : '')); try { if (window.Notification && Notification.permission === 'granted') new Notification(title, { body }); } catch (e) {} }
+P3.notify = notify;
+
+/* ---- AUTOPILOT ---- */
+const AGENTS = {
+  researcher: ['🔎 Researcher', 'You are a careful researcher. Separate what is known from what is assumed. Say when you lack information. Never invent sources.'],
+  programmer: ['💻 Programmer', 'You are a senior programmer. Write correct, simple, commented code. Say what you did not test.'],
+  designer: ['🎨 Designer', 'You are a UI and visual designer. Give concrete layouts, colours, spacing and accessibility notes.'],
+  analyst: ['📊 Analyst', 'You are a data analyst. Show your reasoning and assumptions. Give ranges instead of false precision.'],
+  writer: ['✍️ Writer', 'You are a clear, concise writer. Match the requested audience and tone.'],
+  reviewer: ['🧐 Reviewer', 'You are a strict reviewer. List concrete problems first, then suggested fixes. Do not praise without evidence.'],
+  pm: ['📋 Project Manager', 'You are a project manager. Break work into ordered steps with owners, risks and clear done-criteria.']
+};
+P3.AGENTS = AGENTS;
+const live = new Set(), MAXT = 8, MAXCALLS = 24, MAXMS = 15 * 60000;
+const runs = () => S('ap', []), saveRuns = r => SW('ap', r.slice(0, 30));
+const upd = (id, fn) => { const r = runs(), x = r.find(i => i.id === id); if (x) { fn(x); x.hb = Date.now(); saveRuns(r); } return x; };
+const rec = (m) => { const a = S('rec', []); a.unshift({ t: Date.now(), m }); SW('rec', a.slice(0, 80)); };
+const alog = (id, m) => upd(id, x => { x.log.unshift({ t: Date.now(), m }); x.log = x.log.slice(0, 80); });
+const AP = HX.ap = {
+  async plan(goal) {
+    const j = await P3.pai('Goal: ' + goal, `Break the goal into 2 to ${MAXT} ordered tasks. Agents: ${Object.keys(AGENTS).join(', ')}. Reply as {"tasks":[{"title":"short","agent":"one of the agents","instruction":"what to produce"}]}. Tasks only produce text; none may send, buy, publish, delete or contact anyone.`, { json: true });
+    const tasks = (Array.isArray(j.tasks) ? j.tasks : []).slice(0, MAXT).map(t => ({ id: HX.id(), title: String(t.title || '').slice(0, 100), agent: AGENTS[t.agent] ? t.agent : 'pm', instruction: String(t.instruction || t.title || '').slice(0, 600), status: 'pending', tries: 0 })).filter(t => t.title);
+    if (!tasks.length) throw Error('The AI did not return a usable plan. Try again or rephrase the goal.');
+    const r = runs(), run = { id: HX.id(), goal: goal.slice(0, 500), status: 'awaiting', tasks, calls: 0, hb: Date.now(), t: Date.now(), log: [], step: false }; r.unshift(run); saveRuns(r); return run.id;
+  },
+  async go(id) {
+    if (live.has(id)) return; live.add(id);
+    upd(id, x => { x.status = 'running'; x.started = x.started || Date.now(); }); alog(id, 'Started');
+    try {
+      for (;;) {
+        const x = runs().find(i => i.id === id); if (!x || x.status !== 'running') break;
+        if (Date.now() - x.started > MAXMS) { upd(id, y => y.status = 'failed'); alog(id, 'Stopped: 15 minute limit'); break; }
+        const t = x.tasks.find(i => i.status === 'pending' || i.status === 'approved'); if (!t) { upd(id, y => y.status = 'done'); alog(id, 'All tasks done'); HX.emit('autopilot.done', { id, goal: x.goal }); break; }
+        if (x.calls + 2 > MAXCALLS) { upd(id, y => y.status = 'failed'); alog(id, 'Stopped: AI call limit (' + MAXCALLS + ')'); break; }
+        upd(id, y => { const k = y.tasks.find(i => i.id === t.id); k.status = 'running'; k.tries++; });
+        const ctx = x.tasks.filter(i => i.status === 'done').map(i => `[${AGENTS[i.agent][0]} - ${i.title}]\n${i.out.slice(0, 1500)}`).join('\n\n').slice(-6000);
+        try {
+          const out = await P3.retry(() => P3.pai(`Task: ${t.instruction}\n\nWork so far:\n${ctx || '(nothing yet)'}`, AGENTS[t.agent][1]), 2);
+          upd(id, y => { y.calls++; });
+          let v = { ok: null, reason: 'not checked' };
+          try { v = await P3.pai(`Task: ${t.instruction}\n\nOutput:\n${out.slice(0, 4000)}`, 'Check whether the output does what the task asks. Reply {"ok":true|false,"reason":"one sentence"}.', { json: true }); upd(id, y => { y.calls++; }); } catch (e) { v.reason = 'check failed: ' + e.message; }
+          upd(id, y => { const k = y.tasks.find(i => i.id === t.id); k.status = 'done'; k.out = out; k.verify = { ok: v.ok === true ? true : v.ok === false ? false : null, reason: String(v.reason || '').slice(0, 200) }; });
+          alog(id, `${t.title}: done (AI self-check ${v.ok === true ? 'passed' : v.ok === false ? 'FAILED' : 'unavailable'})`);
+        } catch (e) {
+          upd(id, y => { const k = y.tasks.find(i => i.id === t.id); k.status = 'failed'; k.err = e.message; y.status = 'failed'; }); alog(id, `${t.title}: failed - ${e.message}`); rec(`Run "${x.goal.slice(0, 40)}" failed at "${t.title}": ${e.message}`); break;
+        }
+        if (runs().find(i => i.id === id)?.step) { upd(id, y => y.status = 'paused'); alog(id, 'Paused for your approval of the next step'); break; }
+      }
+    } finally { live.delete(id); }
+  },
+  cancel(id) { upd(id, x => { x.status = 'cancelled'; x.tasks.forEach(t => { if (t.status === 'pending' || t.status === 'approved' || t.status === 'running') t.status = 'skipped'; }); }); alog(id, 'Cancelled by you'); },
+  retry(id) { upd(id, x => { x.tasks.forEach(t => { if (t.status === 'failed' || t.status === 'running') { t.status = 'pending'; t.err = ''; } }); x.status = 'paused'; }); },
+  recover() {
+    const r = runs(); let n = 0;
+    r.forEach(x => { if (x.status === 'running' && !live.has(x.id) && Date.now() - x.hb > 20000) { x.status = 'interrupted'; x.tasks.forEach(t => { if (t.status === 'running') t.status = 'pending'; }); x.log.unshift({ t: Date.now(), m: 'Interrupted (page closed or reloaded); can be resumed' }); rec(`Run "${x.goal.slice(0, 40)}" was interrupted and is waiting to resume`); n++; } });
+    if (n) saveRuns(r); return n;
+  }
+};
+const stT = { pending: '⏳', approved: '⏳', running: '⚙️', done: '✅', failed: '❌', skipped: '⏭' };
+P3.feat('autopilot', '🚀', 'Hexa Autopilot', 'Give a goal. Hexa plans it, you approve, specialists do the steps.', ['PARTIALLY IMPLEMENTED', 'Works in this browser and keeps state across reloads. Runs only while Hexa is open; tasks only write text. Server-side durable execution needs Workers + Queues/Workflows.'], (el, arg) => {
+  let cur = arg || null, timer;
+  const draw = () => {
+    const r = runs(), x = r.find(i => i.id === cur);
+    if (!x) { el.innerHTML = `<div class="xbox">${HX.field('Goal', 'goal', '', 'area', 'placeholder="e.g. Plan and write a launch announcement for my robotics club" maxlength="500"')}<div class="fl">${HX.btn('plan', '📝 Make a plan', '', 0)}</div><p class="xm">Autopilot only writes text. It never sends, buys, publishes or deletes. Limits: ${MAXT} tasks, ${MAXCALLS} AI calls, 15 minutes per run.</p></div>${r.length ? '<div class="sec">Your runs</div>' + r.map(i => `<div class="xrow"><span>${E(i.goal.slice(0, 80))}<br><small>${E(i.status)} · ${HX.when(i.t)}</small></span>${HX.btn('open', 'Open', `data-id="${i.id}"`)}</div>`).join('') : ''}`; return; }
+    const act = x.status === 'awaiting' ? HX.btn('start', '✅ Approve plan and start', '', 0) : x.status === 'running' ? HX.btn('pause', '⏸ Pause') + HX.btn('cancel', '⛔ Cancel') : ['paused', 'interrupted'].includes(x.status) ? HX.btn('start', '▶ Resume', '', 0) + HX.btn('cancel', '⛔ Cancel') : x.status === 'failed' ? HX.btn('retry', '🔁 Retry failed step', '', 0) : '';
+    el.innerHTML = `<div class="fl">${HX.btn('back', '← All runs')}${act}</div><div class="xbox"><b>${E(x.goal)}</b><br><small>Status: <b>${E(x.status)}</b> · AI calls ${x.calls}/${MAXCALLS}</small>${x.status === 'awaiting' ? '' : `<label class="xf"><input type="checkbox" name="step" ${x.step ? 'checked' : ''}> Ask me before each step</label>`}</div>` +
+      x.tasks.map((t, n) => `<div class="xbox">${stT[t.status] || ''} <b>${n + 1}. ${E(t.title)}</b> · ${E(AGENTS[t.agent][0])}${x.status === 'awaiting' ? HX.btn('rm', '✕', `data-t="${t.id}"`) : ''}<br><small>${E(t.instruction)}</small>${t.out ? `<details><summary>Result</summary>${pre(t.out)}</details>` : ''}${t.verify ? `<small class="${t.verify.ok === false ? '' : 'xgood'}">AI self-check (a model's opinion, not proof): ${t.verify.ok === true ? 'looks right' : t.verify.ok === false ? 'looks wrong' : 'unavailable'} - ${E(t.verify.reason)}</small>` : ''}${t.err ? `<br><small>⚠️ ${E(t.err)}</small>` : ''}</div>`).join('') +
+      (x.log.length ? `<div class="sec">Activity</div>${x.log.map(l => `<div class="xrow"><small>${HX.when(l.t)} · ${E(l.m)}</small></div>`).join('')}` : '') + (x.tasks.every(t => t.status === 'done') ? `<div class="fl">${HX.btn('dl', '⬇ Download results')}</div>` : '');
+  };
+  HX.on(el, {
+    plan: async () => { const g = HX.v(el, '[name=goal]'); if (g.length < 8) return toast('Describe the goal in a few words'); cur = await AP.plan(g); draw(); },
+    open: d => { cur = d.id; draw(); }, back: () => { cur = null; draw(); },
+    rm: d => { upd(cur, x => x.tasks = x.tasks.filter(t => t.id !== d.t)); draw(); },
+    start: () => { upd(cur, x => { x.step = !!el.querySelector('[name=step]')?.checked; }); AP.go(cur); setTimeout(draw, 100); },
+    pause: () => { upd(cur, x => { x.status = 'paused'; }); alog(cur, 'Paused by you (finishes the current step first)'); draw(); },
+    cancel: () => { AP.cancel(cur); draw(); }, retry: () => { AP.retry(cur); AP.go(cur); setTimeout(draw, 100); },
+    dl: () => { const x = runs().find(i => i.id === cur); HX.dl('autopilot.md', `# ${x.goal}\n\n` + x.tasks.map(t => `## ${t.title} (${AGENTS[t.agent][0]})\n\n${t.out}`).join('\n\n'), 'text/markdown'); }
+  });
+  el.addEventListener('change', e => { if (e.target.name === 'step' && cur) upd(cur, x => { x.step = e.target.checked; }); });
+  timer = setInterval(() => { if (cur && el.isConnected && runs().find(i => i.id === cur)?.status === 'running') draw(); }, 2000); draw();
+  return () => clearInterval(timer);
+});
+
+/* ---- SPECIALIST TEAM ---- */
+P3.feat('team', '👥', 'AI Specialist Team', 'Seven specialists share one board and hand work to each other.', ['PARTIALLY IMPLEMENTED', 'Works in this browser. Limits are enforced in the browser only (shared daily AI limit), not by a server.'], el => {
+  const draw = () => {
+    const b = S('board', []);
+    el.innerHTML = `<div class="xbox"><div class="xr">${HX.select('Specialist', 'ag', Object.entries(AGENTS).map(([k, v]) => [k, v[0]]), 'researcher')}</div>${HX.field('Task', 'task', '', 'area', 'maxlength="800"')}<div class="fl">${HX.btn('run', '▶ Run', '', 0)}${HX.btn('clear', 'Clear board')}</div><p class="xm">Each specialist sees the board so far (last 6,000 characters). Used today: ${S('lim', { n: 0 }).n}/${P3.LIM} AI calls.</p></div>` +
+      b.map((m, i) => `<div class="xbox"><b>${E(AGENTS[m.ag][0])}</b> · <small>${E(m.task.slice(0, 80))}</small>${pre(m.out)}<div class="fl">${HX.select('', 'to' + i, Object.entries(AGENTS).filter(([k]) => k !== m.ag).map(([k, v]) => [k, v[0]]), 'reviewer')}${HX.btn('hand', 'Hand off →', `data-i="${i}"`)}</div></div>`).join('');
+  };
+  const runAs = async (ag, task) => { const b = S('board', []), ctx = b.map(m => `[${AGENTS[m.ag][0]}] ${m.out.slice(0, 1200)}`).join('\n\n').slice(-6000); const out = await P3.pai(`Task: ${task}\n\nBoard so far:\n${ctx || '(empty)'}`, AGENTS[ag][1]); b.push({ ag, task, out }); SW('board', b.slice(-12)); draw(); };
+  HX.on(el, {
+    run: () => { const t = HX.v(el, '[name=task]'); if (!t) return toast('Describe the task'); return runAs(HX.v(el, '[name=ag]'), t); },
+    hand: d => runAs(HX.v(el, `[name=to${d.i}]`), 'Continue from the previous specialist: improve, check or build on their work.'),
+    clear: () => { SW('board', []); draw(); }
+  }); draw();
+});
+
+/* ---- SCREEN UNDERSTANDING ---- */
+P3.shrink = (src, max = 1280) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const s = Math.min(1, max / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = i.width * s; c.height = i.height * s; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.8)); }; i.onerror = () => no(Error('That is not a readable image')); i.src = src; });
+P3.feat('screenu', '🖥', 'Screen Understanding', 'Upload a screenshot or share a screen once, then ask what you see.', ['PARTIALLY IMPLEMENTED', 'Works with screenshots and one-frame screen capture. Needs an AI provider that accepts images. No continuous screen watching.'], el => {
+  let image = '', stream = null;
+  el.innerHTML = `<div class="xbox"><div class="fl"><label class="btn bs">🖼 Upload screenshot<input type="file" name="f" accept="image/png,image/jpeg,image/webp" hidden></label>${HX.btn('share', '🖥 Share screen (one frame)')}</div><div id="sp"></div>${HX.field('Question', 'q', 'Explain any error here and what I should do next.', 'area')}<div class="fl">${HX.btn('go', 'Analyze', '', 0)}</div><p class="xm">Hexa only sees an image you upload or a single frame you choose to capture. It never watches your screen. Sending it to the AI shares the picture with your chosen provider.</p><div id="out"></div></div>`;
+  const show = () => { el.querySelector('#sp').innerHTML = image ? `<img src="${image}" alt="Captured screen" style="max-width:100%;max-height:240px;border-radius:8px">` : ''; };
+  el.querySelector('[name=f]').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 8e6) return toast('Image is larger than 8 MB'); image = await P3.shrink(await new Promise(r => { const x = new FileReader(); x.onload = () => r(x.result); x.readAsDataURL(f); })); show(); HX.emit('file.uploaded', { id: HX.id(), name: f.name, tool: 'screen' }); };
+  HX.on(el, {
+    share: async () => {
+      if (!navigator.mediaDevices?.getDisplayMedia) throw Error('This browser cannot share the screen. Upload a screenshot instead.');
+      try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true }); } catch (e) { throw Error('Screen sharing was cancelled or blocked'); }
+      const v = document.createElement('video'); v.srcObject = stream; v.muted = true; await v.play(); await new Promise(z => setTimeout(z, 400));
+      const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); stream.getTracks().forEach(t => t.stop()); stream = null;
+      image = await P3.shrink(c.toDataURL('image/png')); show(); toast('Captured one frame. Sharing has stopped.');
+    },
+    go: async () => { if (!image) return toast('Add a screenshot or capture a frame first'); const o = await P3.pai(HX.v(el, '[name=q]') || 'Describe this screen.', 'You analyze a screenshot. Describe only what is visible. If text is unreadable say so. Explain errors and recommend concrete next actions.', { img: image }); el.querySelector('#out').innerHTML = pre(o); HX.log('screenu', 'Screen analysis', HX.v(el, '[name=q]'), o); }
+  });
+  return () => { stream?.getTracks().forEach(t => t.stop()); };
+});
+
+/* ---- MEMORY INTELLIGENCE ---- */
+P3.feat('memory', '🧠', 'Memory Manager', 'See, correct, export and clean up what Hexa remembers about you.', ['PARTIALLY IMPLEMENTED', 'Works on the memories stored for your account on this device (and the cloud sync that already exists). Memories are never shared between accounts.'], el => {
+  const draw = () => {
+    const m = MEMS(), dup = new Set(); m.items.forEach((a, i) => m.items.forEach((b, j) => { if (j > i && a.text.toLowerCase() === b.text.toLowerCase()) dup.add(j); }));
+    el.innerHTML = `<div class="fl">${HX.btn('cands', '✨ Find candidates in this chat', '', 0)}${HX.btn('conf', '⚖️ Check for conflicts')}${HX.btn('exp', '⬇ Export')}</div><div id="cd"></div><p class="xm">Memory is ${m.on ? 'ON' : 'OFF'} for ${E(me)}. ${m.items.length} saved.</p>` +
+      (m.items.map((x, i) => `<div class="xrow"><span><input class="in" data-i="${i}" value="${E(x.text)}" maxlength="300" aria-label="Memory ${i + 1}">${dup.has(i) ? '<small>⚠️ duplicate</small>' : ''}</span>${HX.btn('save', 'Save', `data-i="${i}"`)}${HX.btn('del', '🗑', `data-i="${i}"`)}</div>`).join('') || HX.empty('Nothing remembered yet.'));
+  };
+  HX.on(el, {
+    save: d => { const m = MEMS(), v = el.querySelector(`input[data-i="${d.i}"]`).value.trim(); if (!v) return toast('A memory cannot be empty'); if (MSENS.test(v)) return toast('Hexa does not store passwords, cards or secrets'); m.items[+d.i].text = v.slice(0, 300); W(MK(), m); toast('Saved'); },
+    del: d => { if (!confirm('Delete this memory?')) return; const m = MEMS(); m.items.splice(+d.i, 1); W(MK(), m); draw(); },
+    exp: () => HX.dl('hexa-memories.json', JSON.stringify(MEMS().items.map(x => ({ text: x.text })), null, 2), 'application/json'),
+    cands: async () => {
+      const c = chats[cid]; const txt = (c?.msgs || []).filter(m => m.role === 'user').map(m => m.content).join('\n').slice(-4000); if (!txt) return toast('Open a chat with some messages first');
+      const j = await P3.pai(txt, 'From the user messages, list durable personal facts or preferences worth remembering. Exclude passwords, financial and health details. Reply {"items":["short fact"]} with at most 6.', { json: true });
+      const items = (j.items || []).map(String).filter(t => t && !MSENS.test(t)).slice(0, 6);
+      el.querySelector('#cd').innerHTML = items.length ? `<div class="xbox"><b>Suggestions (nothing is saved until you accept)</b>${items.map((t, i) => `<div class="xrow"><span>${E(t)}</span>${HX.btn('acc', 'Accept', `data-t="${E(t)}"`)}</div>`).join('')}</div>` : HX.empty('No useful candidates found.');
+    },
+    acc: d => { memSave(d.t); draw(); toast('Remembered'); },
+    conf: async () => { const m = MEMS().items.map(x => x.text); if (m.length < 2) return toast('Need at least two memories'); const j = await P3.pai(m.map((t, i) => `${i + 1}. ${t}`).join('\n'), 'Find memories that contradict each other or look outdated. Reply {"conflicts":[{"a":1,"b":2,"why":"short"}]} using the numbers; empty list if none.', { json: true }); const cs = (j.conflicts || []).filter(c => m[c.a - 1] && m[c.b - 1]); el.querySelector('#cd').innerHTML = `<div class="xbox"><b>AI suggestions (check them yourself)</b>${cs.map(c => `<p>“${E(m[c.a - 1])}” vs “${E(m[c.b - 1])}”<br><small>${E(c.why)}</small></p>`).join('') || '<p>No conflicts found.</p>'}</div>`; }
+  }); draw();
+});
+
+/* ---- DECISION SIMULATION ---- */
+P3.feat('decide', '⚖️', 'Decision Simulator', 'Compare options using assumptions you can change.', ['PARTIALLY IMPLEMENTED', 'Works with your AI provider. Results are estimates from your assumptions, not predictions.'], el => {
+  el.innerHTML = `<div class="xbox">${HX.field('Decision', 'd', '', 'text', 'maxlength="200"')}${HX.field('Options (one per line)', 'o', '', 'area')}${HX.field('Assumptions (one per line, e.g. budget: 500 USD)', 'a', '', 'area')}<div class="fl">${HX.btn('go', 'Compare', '', 0)}</div><p class="xm">These are estimates that depend on your assumptions. They are not guaranteed outcomes. Change an assumption and compare again.</p></div><div id="r"></div>`;
+  HX.on(el, { go: async () => {
+    const d = HX.v(el, '[name=d]'), o = HX.v(el, '[name=o]').split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5); if (!d || o.length < 2) return toast('Add a decision and at least two options');
+    const j = await P3.pai(`Decision: ${d}\nOptions:\n${o.join('\n')}\nAssumptions:\n${HX.v(el, '[name=a]') || '(none given)'}`, 'Compare the options. Use ranges and say what you assumed. Reply {"options":[{"name":"","cost":"range with unit or unknown","benefits":["..."],"risks":["..."],"uncertainty":"low|medium|high with one reason"}],"missing":["information that would change the answer"]}. Never claim certainty.', { json: true });
+    el.querySelector('#r').innerHTML = `<div class="xbox">${(j.options || []).map(x => `<p><b>${E(x.name)}</b><br>Cost: ${E(x.cost)}<br>Benefits: ${E((x.benefits || []).join('; '))}<br>Risks: ${E((x.risks || []).join('; '))}<br>Uncertainty: ${E(x.uncertainty)}</p>`).join('')}<p><b>Would change the answer:</b> ${E((j.missing || []).join('; ') || 'nothing listed')}</p></div>`; HX.log('decide', d, o.join(', '), JSON.stringify(j));
+  } });
+});
+
+/* ---- EMAIL OPERATOR (drafting only) ---- */
+P3.feat('email', '✉️', 'Email Operator', 'Draft and summarize emails. You send them from your own mail app.', ['PARTIALLY IMPLEMENTED', 'Drafting, summarizing pasted emails and opening your mail app work. Connecting an inbox, searching mail and sending need a Gmail/Outlook OAuth app and Worker endpoints that are not configured.'], el => {
+  el.innerHTML = `<div class="xbox"><b>Draft</b>${HX.field('To (optional)', 'to', '', 'email')}${HX.field('What should it say?', 'p', '', 'area')}${HX.select('Tone', 't', ['professional', 'friendly', 'short and direct'], 'professional')}<div class="fl">${HX.btn('draft', 'Write draft', '', 0)}</div><div id="dr"></div></div><div class="xbox"><b>Summarize an email you paste</b>${HX.field('Email text', 'm', '', 'area')}<div class="fl">${HX.btn('sum', 'Summarize')}</div><div id="sm"></div></div><p class="xm">Inbox connection, search and sending from Hexa: blocked by configuration (OAuth + Worker). Hexa never sends mail by itself.</p>`;
+  let draft = { s: '', b: '' };
+  HX.on(el, {
+    draft: async () => { const p = HX.v(el, '[name=p]'); if (!p) return toast('Say what the email should say'); const j = await P3.pai(p, `Write an email, tone: ${HX.v(el, '[name=t]')}. Reply {"subject":"","body":""}. Do not invent facts or attachments.`, { json: true }); draft = { s: String(j.subject || ''), b: String(j.body || '') }; el.querySelector('#dr').innerHTML = `<p><b>${E(draft.s)}</b></p>${pre(draft.b)}<div class="fl">${HX.btn('cp', 'Copy')}${HX.btn('open', '📧 Open in my email app')}</div>`; },
+    cp: () => navigator.clipboard.writeText(draft.s + '\n\n' + draft.b).then(() => toast('Copied')),
+    open: () => { const to = HX.v(el, '[name=to]'); location.href = 'mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(draft.s) + '&body=' + encodeURIComponent(draft.b.slice(0, 1500)); },
+    sum: async () => { const m = HX.v(el, '[name=m]'); if (!m) return; el.querySelector('#sm').innerHTML = pre(await P3.pai(m.slice(0, 12000), 'Summarize this email in 3 bullets, list any deadlines and requested actions. Only use what is written.')); }
+  });
+});
+
+/* ---- CALENDAR (on this device) ---- */
+const evs = () => S('cal', []), saveEv = a => SW('cal', a);
+const fmt = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const clash = (a, s, e, skip) => a.filter(x => x.id !== skip && !x.cancelled && x.s < e && s < x.e);
+const ics = a => 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Hexa//EN\r\n' + a.filter(x => !x.cancelled).map(x => { const z = t => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, ''); return `BEGIN:VEVENT\r\nUID:${x.id}@hexa\r\nDTSTAMP:${z(Date.now())}\r\nDTSTART:${z(x.s)}\r\nDTEND:${z(x.e)}\r\nSUMMARY:${x.title.replace(/[\r\n,;]/g, ' ')}\r\nEND:VEVENT\r\n`; }).join('') + 'END:VCALENDAR\r\n';
+P3.feat('calendar', '📅', 'Calendar Operator', 'Events, availability, conflicts and reminders on this device.', ['PARTIALLY IMPLEMENTED', 'Works fully on this device (reminders fire while Hexa is open). Google/Outlook calendars need OAuth + Worker and are blocked by configuration.'], el => {
+  let editing = null;
+  const draw = () => {
+    const a = evs().filter(x => !x.cancelled && x.e > Date.now() - 864e5).sort((x, y) => x.s - y.s), ed = a.find(x => x.id === editing);
+    const loc = t => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+    el.innerHTML = `<div class="xbox"><b>${ed ? 'Edit event' : 'New event'}</b>${HX.field('Title', 'ti', ed?.title || '', 'text', 'maxlength="100"')}<div class="xr">${HX.field('Start', 'st', ed ? loc(ed.s) : '', 'datetime-local')}${HX.field('End', 'en', ed ? loc(ed.e) : '', 'datetime-local')}${HX.select('Remind', 'rm', [['0', 'No reminder'], ['10', '10 min before'], ['60', '1 hour before']], String(ed?.rm ?? 10))}</div><div class="fl">${HX.btn('save', ed ? 'Update' : 'Add', '', 0)}${ed ? HX.btn('cancelEdit', 'Stop editing') : ''}${HX.btn('ics', '⬇ Export .ics')}</div></div>
+      <div class="xbox"><b>Check availability</b>${HX.field('Day', 'dy', HX.day(), 'date')}${HX.field('Minutes needed', 'mn', '30', 'number', 'min="15" max="480"')}<div class="fl">${HX.btn('free', 'Show free times (9:00-18:00)')}</div><div id="fr"></div></div>` +
+      (a.map(x => `<div class="xrow"><span><b>${E(x.title)}</b><br><small>${fmt(x.s)} → ${fmt(x.e)}${x.rm ? ' · 🔔 ' + x.rm + ' min' : ''}</small></span>${HX.btn('edit', 'Edit', `data-id="${x.id}"`)}${HX.btn('cx', 'Cancel', `data-id="${x.id}"`)}</div>`).join('') || HX.empty('No upcoming events.'));
+  };
+  HX.on(el, {
+    save: () => {
+      const ti = HX.v(el, '[name=ti]'), s = new Date(HX.v(el, '[name=st]')).getTime(), e = new Date(HX.v(el, '[name=en]')).getTime();
+      if (!ti || !s || !e) return toast('Add a title, start and end'); if (e <= s) return toast('End must be after start');
+      const a = evs(), c = clash(a, s, e, editing);
+      if (c.length && !confirm('This overlaps with: ' + c.map(x => x.title).join(', ') + '. Save anyway?')) return;
+      const rm = +HX.v(el, '[name=rm]'); if (editing) { const x = a.find(i => i.id === editing); Object.assign(x, { title: ti, s, e, rm, fired: 0, fired0: 0 }); } else a.push({ id: HX.id(), title: ti, s, e, rm });
+      saveEv(a); editing = null; if (rm && window.Notification && Notification.permission === 'default') try { Notification.requestPermission(); } catch (x) {} draw(); toast(c.length ? 'Saved with a conflict' : 'Saved');
+    },
+    edit: d => { editing = d.id; draw(); }, cancelEdit: () => { editing = null; draw(); },
+    cx: d => { if (!confirm('Cancel this event?')) return; const a = evs(); a.find(x => x.id === d.id).cancelled = 1; saveEv(a); draw(); },
+    ics: () => HX.dl('hexa-calendar.ics', ics(evs()), 'text/calendar'),
+    free: () => {
+      const day = HX.v(el, '[name=dy]'), need = +HX.v(el, '[name=mn]') * 6e4, ws = new Date(day + 'T09:00').getTime(), we = new Date(day + 'T18:00').getTime(); if (!ws || !need) return toast('Pick a day');
+      const busy = evs().filter(x => !x.cancelled && x.e > ws && x.s < we).sort((a, b) => a.s - b.s), out = []; let t = ws;
+      for (const b of busy) { if (b.s - t >= need) out.push([t, b.s]); t = Math.max(t, b.e); } if (we - t >= need) out.push([t, we]);
+      el.querySelector('#fr').innerHTML = out.length ? out.map(([a, b]) => `<div class="xrow">${new Date(a).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} - ${new Date(b).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>`).join('') : HX.empty('No free time of that length.');
+    }
+  }); draw();
+});
+setInterval(() => {
+  if (!me) return; const a = evs(); let ch = 0, now = Date.now();
+  for (const x of a) {
+    if (x.cancelled) continue;
+    if (x.rm && !x.fired && now >= x.s - x.rm * 6e4 && now < x.e) { x.fired = 1; ch = 1; notify(x.title, 'starts ' + fmt(x.s)); }
+    if (!x.fired0 && now >= x.s && now < x.e) { x.fired0 = 1; ch = 1; HX.emit('calendar.start', { id: x.id, title: x.title }); }
+  }
+  if (ch) saveEv(a);
+}, 15000);
+
+/* ---- OUTGOING WEBHOOKS ---- */
+const hooks = () => S('hooks', []);
+const hlog = (h, m) => { const l = S('hlog', []); l.unshift({ t: Date.now(), h, m: String(m).slice(0, 200) }); SW('hlog', l.slice(0, 100)); };
+const hmac = async (secret, body) => { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(body)))].map(b => b.toString(16).padStart(2, '0')).join(''); };
+P3.sendHook = async (hid, payload, idem) => {
+  const h = hooks().find(x => x.id === hid); if (!h) throw Error('Webhook not found'); if (!h.on) throw Error('Webhook is disabled');
+  const seen = S('hseen', []); idem = idem || HX.id(); if (seen.includes(idem)) { hlog(h.name, 'skipped duplicate ' + idem); return 'duplicate skipped'; }
+  const body = JSON.stringify(payload), headers = { 'Content-Type': 'application/json', 'X-Hexa-Idempotency-Key': idem }; if (h.secret) headers['X-Hexa-Signature'] = 'sha256=' + await hmac(h.secret, body);
+  let last = '';
+  for (let i = 0; i < 3; i++) {
+    try { const c = new AbortController(), to = setTimeout(() => c.abort(), 10000); const r = await fetch(h.url, { method: 'POST', headers, body, signal: c.signal }); clearTimeout(to); last = 'HTTP ' + r.status; if (r.ok) { seen.unshift(idem); SW('hseen', seen.slice(0, 300)); hlog(h.name, 'delivered ' + last + ' (try ' + (i + 1) + ')'); return 'delivered ' + last; } if (r.status < 500 && r.status !== 429) break; }
+    catch (e) { last = 'network or CORS error'; }
+    await new Promise(z => setTimeout(z, 600 * 2 ** i));
+  }
+  hlog(h.name, 'FAILED: ' + last); throw Error('Delivery failed: ' + last);
+};
+P3.feat('webhooks', '🪝', 'Webhook Hub', 'Send signed outgoing webhooks with retries and a delivery log.', ['PARTIALLY IMPLEMENTED', 'Outgoing webhooks work from this browser (the receiving server must allow CORS). Incoming webhook endpoints need a Cloudflare Worker route and a D1 table and are blocked by configuration.'], el => {
+  const draw = () => { const h = hooks(); el.innerHTML = `<div class="xbox"><b>New outgoing webhook</b>${HX.field('Name', 'n', '', 'text', 'maxlength="40"')}${HX.field('HTTPS URL', 'u', '', 'url')}${HX.field('Signing secret (optional, stored on this device only)', 's', '', 'text')}<div class="fl">${HX.btn('add', 'Add', '', 0)}</div></div>` + h.map(x => `<div class="xrow"><span><b>${E(x.name)}</b> ${x.on ? '' : '(off)'}<br><small>${E(x.url)}</small></span>${HX.btn('test', 'Send test', `data-id="${x.id}"`)}${HX.btn('tog', x.on ? 'Disable' : 'Enable', `data-id="${x.id}"`)}${HX.btn('del', '🗑', `data-id="${x.id}"`)}</div>`).join('') + `<div class="sec">Delivery log</div>` + (S('hlog', []).map(l => `<div class="xrow"><small>${HX.when(l.t)} · ${E(l.h)} · ${E(l.m)}</small></div>`).join('') || HX.empty('No deliveries yet.')) + `<p class="xm">Incoming webhooks: blocked by configuration (needs a Worker endpoint with signature checking and a D1 table).</p>`; };
+  HX.on(el, {
+    add: () => { const n = HX.v(el, '[name=n]'), u = HX.v(el, '[name=u]'); if (!n || !/^https:\/\//i.test(u)) return toast('Enter a name and an https:// URL'); const h = hooks(); h.push({ id: HX.id(), name: n, url: u, secret: HX.v(el, '[name=s]'), on: true }); SW('hooks', h); draw(); },
+    test: async d => { try { toast('✅ ' + await P3.sendHook(d.id, { event: 'test', at: new Date().toISOString() })); } catch (e) { toast('⚠️ ' + e.message); } draw(); },
+    tog: d => { const h = hooks(); const x = h.find(i => i.id === d.id); x.on = !x.on; SW('hooks', h); draw(); },
+    del: d => { if (confirm('Delete this webhook?')) { SW('hooks', hooks().filter(x => x.id !== d.id)); draw(); } }
+  }); draw();
+});
+
+/* ---- EVENT-DRIVEN RULES ---- */
+const TRIG = { 'autopilot.done': 'An Autopilot run finishes', schedule: 'Every N minutes (while Hexa is open)', 'calendar.start': 'A calendar event starts', 'file.uploaded': 'A file is added in Screen, Papers or Vault', 'project.changed': 'A project in AI Studio changes' };
+P3.feat('events', '⚡', 'Event Automations', 'When something happens, notify you, run an AI prompt or call a webhook.', ['PARTIALLY IMPLEMENTED', 'Rules run in this browser while Hexa is open. Approved incoming webhooks and always-on scheduling need the Worker (blocked by configuration).'], el => {
+  const draw = () => { const r = S('rules', []); el.innerHTML = `<div class="xbox"><b>New rule</b>${HX.field('Name', 'n', '', 'text', 'maxlength="40"')}${HX.select('When', 'tr', Object.entries(TRIG), 'autopilot.done')}${HX.field('Every (minutes, for schedule)', 'ev', '60', 'number', 'min="5"')}${HX.field('Only if the event text contains (optional)', 'cd', '')}${HX.select('Then', 'ac', [['notify', 'Notify me'], ['ai', 'Run an AI prompt'], ['webhook', 'Send a webhook']], 'notify')}${HX.field('Message or prompt', 'tx', '', 'area')}${HX.select('Webhook', 'hk', [['', '-'], ...hooks().map(h => [h.id, h.name])], '')}<div class="fl">${HX.btn('add', 'Add rule', '', 0)}</div></div>` + r.map(x => `<div class="xrow"><span><b>${E(x.name)}</b> ${x.on ? '🟢' : '⚪'}<br><small>${E(TRIG[x.trigger])} → ${E(x.action)}</small></span>${HX.btn('tog', x.on ? 'Disable' : 'Enable', `data-id="${x.id}"`)}${HX.btn('del', '🗑', `data-id="${x.id}"`)}</div>`).join('') + `<div class="sec">Execution log</div>` + (S('rlog', []).map(l => `<div class="xrow"><small>${HX.when(l.t)} · ${E(l.rule)} · ${E(l.res)}</small></div>`).join('') || HX.empty('Nothing has run yet.')); };
+  HX.on(el, {
+    add: () => { const n = HX.v(el, '[name=n]'); if (!n) return toast('Name the rule'); const a = HX.v(el, '[name=ac]'), h = HX.v(el, '[name=hk]'); if (a === 'webhook' && !h) return toast('Create and pick a webhook first'); const r = S('rules', []); r.push({ id: HX.id(), name: n, on: true, trigger: HX.v(el, '[name=tr]'), every: Math.max(5, +HX.v(el, '[name=ev]') || 60), cond: HX.v(el, '[name=cd]'), action: a, text: HX.v(el, '[name=tx]'), hook: h, last: Date.now() }); SW('rules', r); draw(); },
+    tog: d => { const r = S('rules', []); const x = r.find(i => i.id === d.id); x.on = !x.on; SW('rules', r); draw(); },
+    del: d => { SW('rules', S('rules', []).filter(x => x.id !== d.id)); draw(); }
+  }); draw();
+});
+let wsHash = '';
+setInterval(() => {
+  if (!me) return; const r = S('rules', []); let ch = 0, now = Date.now();
+  for (const x of r) if (x.on && x.trigger === 'schedule' && now - (x.last || 0) >= x.every * 6e4) { x.last = now; ch = 1; HX.emit('schedule', { id: x.id + ':' + Math.floor(now / 6e4), rule: x.name }); }
+  if (ch) SW('rules', r);
+  try { const h = JSON.stringify(WS().p); if (wsHash && h !== wsHash) HX.emit('project.changed', { id: String(h.length) + ':' + Math.floor(now / 6e4) }); wsHash = h; } catch (e) {}
+}, 30000);
+HX.onLogin0 = () => { AP.recover(); wsHash = ''; };
+const baseLogin = HX.onLogin; HX.onLogin = async function () { HX.onLogin0(); return baseLogin.apply(this, arguments); };
+if (me) AP.recover();
+})();
+</script>
+<script>
+/* Platform 2: studios, builders, research, data, skills, vault, benchmarks, trust, health, command palette, status. */
+(() => {
+const { E, S, SW, pai, pre, feat, blocked, AGENTS } = HX.p3, P3 = HX.p3;
+const PL = ['free', ...Object.keys(PROV)], PN = k => k === 'free' ? 'Free AI (Pollinations)' : PN(k);
+
+/* ---- VIDEO STUDIO ---- */
+const srt = (scenes, speed = 2.6) => { let t = 0, n = 1, out = ''; const ts = s => { const d = new Date(Math.round(s * 1000)); return d.toISOString().slice(11, 23).replace('.', ','); };
+  for (const sc of scenes) { const words = String(sc.narration || '').split(/\s+/).filter(Boolean), dur = Math.max(1, sc.seconds || words.length / speed), lines = []; let l = ''; for (const w of words) { if ((l + ' ' + w).trim().length > 42) { lines.push(l); l = w; } else l = (l + ' ' + w).trim(); } if (l) lines.push(l); const per = dur / Math.max(1, lines.length); lines.forEach((x, i) => { out += `${n++}\n${ts(t + i * per)} --> ${ts(t + (i + 1) * per)}\n${x}\n\n`; }); t += dur; }
+  return out; };
+P3.srt = srt;
+feat('video', '🎬', 'Video Studio', 'Scripts, storyboards and subtitle files for your video.', ['PARTIALLY IMPLEMENTED', 'Script, storyboard and .srt export work. Subtitle timing is estimated from word count, not matched to audio. Rendering or editing video files needs an external video service and is blocked by configuration.'], el => {
+  let sc = [];
+  el.innerHTML = `<div class="xbox">${HX.field('Video idea', 'i', '', 'area')}<div class="xr">${HX.field('Length (seconds)', 'l', '60', 'number', 'min="10" max="600"')}${HX.select('Style', 's', ['explainer', 'promo', 'tutorial', 'story'], 'explainer')}</div><div class="fl">${HX.btn('go', '🎬 Write storyboard', '', 0)}</div></div><div id="o"></div><div class="xbox"><b>Subtitles from your own transcript</b>${HX.field('Transcript', 't', '', 'area')}<div class="fl">${HX.btn('tsrt', '⬇ Make .srt (estimated timing)')}</div></div><p class="xm">Video rendering and editing of video files: blocked by configuration (needs a video processing service).</p>`;
+  const draw = () => { el.querySelector('#o').innerHTML = sc.length ? `<div class="xbox">${sc.map((s, i) => `<p><b>Scene ${i + 1}</b> · ${s.seconds}s<br>🎥 ${E(s.visual)}<br>🗣 ${E(s.narration)}</p>`).join('')}<div class="fl">${HX.btn('md', '⬇ Script (.md)')}${HX.btn('srt', '⬇ Subtitles (.srt)')}</div></div>` : ''; };
+  HX.on(el, {
+    go: async () => { const i = HX.v(el, '[name=i]'); if (!i) return toast('Describe the video'); const j = await pai(`Idea: ${i}\nTotal length: ${HX.v(el, '[name=l]')} seconds\nStyle: ${HX.v(el, '[name=s]')}`, 'Write a storyboard. Reply {"scenes":[{"visual":"what is on screen","narration":"spoken words","seconds":number}]} with 3 to 12 scenes whose seconds add up to about the total.', { json: true }); sc = (j.scenes || []).slice(0, 12).map(s => ({ visual: String(s.visual || ''), narration: String(s.narration || ''), seconds: Math.min(120, Math.max(1, +s.seconds || 5)) })); if (!sc.length) throw Error('No scenes returned. Try again.'); draw(); },
+    md: () => HX.dl('storyboard.md', sc.map((s, i) => `## Scene ${i + 1} (${s.seconds}s)\n\nVisual: ${s.visual}\n\nNarration: ${s.narration}`).join('\n\n'), 'text/markdown'),
+    srt: () => HX.dl('subtitles.srt', srt(sc), 'text/plain'),
+    tsrt: () => { const t = HX.v(el, '[name=t]'); if (!t) return toast('Paste a transcript'); HX.dl('subtitles.srt', srt(t.split(/\n{2,}|(?<=[.!?])\s+/).filter(Boolean).map(x => ({ narration: x }))), 'text/plain'); }
+  });
+});
+
+/* ---- 3D WORKSHOP (primitive models, OBJ export) ---- */
+const mesh = p => {
+  const v = [], f = [], [sx, sy, sz] = p.size, [px, py, pz] = p.pos, add = (x, y, z) => v.push([x * sx / 2 + px, y * sy / 2 + py, z * sz / 2 + pz]);
+  if (p.shape === 'box') { [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]].forEach(a => add(...a)); [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [0, 4, 7, 3]].forEach(q => f.push(q)); }
+  else if (p.shape === 'sphere') { const A = 12, B = 8; for (let j = 0; j <= B; j++) for (let i = 0; i < A; i++) { const th = Math.PI * j / B, ph = 2 * Math.PI * i / A; add(Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)); } for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const a = j * A + i, b = j * A + (i + 1) % A; f.push([a, b, b + A, a + A]); } }
+  else { const N = 16, cone = p.shape === 'cone'; for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N; add(Math.cos(a), -1, Math.sin(a)); } for (let i = 0; i < N; i++) { const a = 2 * Math.PI * i / N, r = cone ? 0 : 1; add(r * Math.cos(a), 1, r * Math.sin(a)); } for (let i = 0; i < N; i++) f.push([i, (i + 1) % N, N + (i + 1) % N, N + i]); f.push([...Array(N).keys()].reverse()); if (!cone) f.push([...Array(N).keys()].map(i => N + i)); }
+  return { v, f };
+};
+const obj = parts => { let o = '# Hexa 3D Workshop (assembled from primitives)\n', off = 0; parts.forEach((p, i) => { const m = mesh(p); o += `o part${i + 1}_${p.shape}\n` + m.v.map(a => `v ${a.map(n => n.toFixed(4)).join(' ')}`).join('\n') + '\n' + m.f.map(q => 'f ' + q.map(i => i + 1 + off).join(' ')).join('\n') + '\n'; off += m.v.length; }); return o; };
+P3.obj = obj;
+feat('d3', '🧊', '3D Workshop', 'Describe an object. Hexa builds it from simple shapes you can rotate and export as .obj.', ['PARTIALLY IMPLEMENTED', 'Builds simple models from boxes, spheres, cylinders and cones, with a wireframe preview and real .obj export. These are basic assemblies, not detailed generated meshes. Integrating a 3D generation service is blocked by configuration.'], el => {
+  let parts = [], raf = 0, ang = 0, drag = null;
+  el.innerHTML = `<div class="xbox">${HX.field('Object', 'o', '', 'text', 'maxlength="120" placeholder="a simple table with four legs"')}<div class="fl">${HX.btn('go', '🧊 Build', '', 0)}</div></div><div id="m"></div>`;
+  const draw = () => { const cv = el.querySelector('canvas'); if (!cv) return; const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height); const sa = Math.sin(ang), ca = Math.cos(ang); c.lineWidth = 1;
+    parts.forEach(p => { const m = mesh(p); c.strokeStyle = /^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#00e5ff'; const pr = a => { const x = a[0] * ca - a[2] * sa, z = a[0] * sa + a[2] * ca; return [160 + x * 60, 150 - a[1] * 60 + z * 10]; }; m.f.forEach(q => { c.beginPath(); q.forEach((i, k) => { const [x, y] = pr(m.v[i]); k ? c.lineTo(x, y) : c.moveTo(x, y); }); c.closePath(); c.stroke(); }); }); };
+  const loop = () => { if (!el.isConnected) return; if (!drag) ang += 0.01; draw(); raf = requestAnimationFrame(loop); };
+  const show = j => { el.querySelector('#m').innerHTML = `<div class="xbox"><canvas width="320" height="300" style="max-width:100%;touch-action:none;background:#0004;border-radius:8px" aria-label="3D wireframe preview"></canvas><p><b>${E(j.name)}</b><br>${E(j.concept)}</p><b>How to refine it</b>${pre(j.instructions)}<div class="fl">${HX.btn('obj', '⬇ Download .obj')}</div><small>${parts.length} shapes. Basic assembly only.</small></div>`; const cv = el.querySelector('canvas'); cv.onpointerdown = e => { drag = e.clientX; }; cv.onpointermove = e => { if (drag != null) { ang += (e.clientX - drag) / 60; drag = e.clientX; } }; cv.onpointerup = () => { drag = null; }; cancelAnimationFrame(raf); loop(); };
+  let last = null;
+  HX.on(el, {
+    go: async () => { const o = HX.v(el, '[name=o]'); if (!o) return toast('Describe the object'); const j = await pai(o, 'Build the object from at most 14 primitive shapes in a box from -2 to 2. Reply {"name":"","concept":"one or two sentences","instructions":"how to refine this in Blender or similar","parts":[{"shape":"box|sphere|cylinder|cone","pos":[x,y,z],"size":[x,y,z],"color":"#rrggbb"}]}. Sizes are 0.1 to 4.', { json: true });
+      const num = (n, a, b, d) => Math.min(b, Math.max(a, Number.isFinite(+n) ? +n : d)), tri = (a, lo, hi, d) => [0, 1, 2].map(i => num(a?.[i], lo, hi, d));
+      parts = (j.parts || []).filter(p => ['box', 'sphere', 'cylinder', 'cone'].includes(p?.shape)).slice(0, 14).map(p => ({ shape: p.shape, pos: tri(p.pos, -2, 2, 0), size: tri(p.size, 0.1, 4, 1), color: String(p.color || '') }));
+      if (!parts.length) throw Error('The AI returned no usable shapes. Try a simpler object.'); last = j; show(j); },
+    obj: () => HX.dl((last?.name || 'model') + '.obj', obj(parts), 'text/plain')
+  });
+  return () => cancelAnimationFrame(raf);
+});
+
+/* ---- WEBSITE AND APP BUILDERS ---- */
+const parseFiles = t => { const files = []; const re = /^={3,}\s*FILE:\s*(.+?)\s*={0,}\s*$/gm; let m, idx = []; while ((m = re.exec(t))) idx.push([m.index, m.index + m[0].length, m[1]]); idx.forEach(([s, e, p], i) => { let c = t.slice(e + 1, i + 1 < idx.length ? idx[i + 1][0] : t.length).replace(/^\s*```[a-z]*\n/, '').replace(/\n```\s*$/, '').replace(/\n+$/, ''); files.push({ path: p.replace(/[`*]/g, '').trim(), content: c }); }); return files; };
+const okPath = p => /^[\w][\w./-]{0,80}$/.test(p) && !p.includes('..') && /\.(html|css|js|json|md|txt|sql|py|yaml|yml|toml|svg|ts|jsx|tsx|env\.example)$/i.test(p);
+P3.parseFiles = parseFiles;
+const check = (files, app) => { const r = []; const t = (name, ok, skip) => r.push({ name, ok: skip ? null : ok });
+  t('has files', files.length > 0); t('file names are safe', files.every(f => okPath(f.path))); t('no empty files', files.every(f => f.content.trim().length > 0));
+  files.filter(f => /\.json$/i.test(f.path)).forEach(f => { let ok = true; try { JSON.parse(f.content); } catch (e) { ok = false; } t(f.path + ' is valid JSON', ok); });
+  files.filter(f => /\.js$/i.test(f.path)).forEach(f => { if (/^\s*(import|export)\s/m.test(f.content)) return t(f.path + ' syntax (module, not checked)', 0, 1); let ok = true; try { new Function(f.content); } catch (e) { ok = false; } t(f.path + ' syntax', ok); });
+  files.filter(f => /\.html$/i.test(f.path)).forEach(f => t(f.path + ' has <html> or <body>', /<(html|body)/i.test(f.content)));
+  if (app) { t('README.md with build/test steps', files.some(f => /^readme\.md$/i.test(f.path) && /test|run|start/i.test(f.content))); t('database schema (.sql)', files.some(f => /\.sql$/i.test(f.path))); t('API documentation', files.some(f => /api/i.test(f.path) || /api/i.test(f.content.slice(0, 400)) && /\.md$/i.test(f.path))); }
+  return r; };
+P3.check = check;
+const inline = files => { const get = p => files.find(f => f.path === p)?.content; const main = files.find(f => /^index\.html$/i.test(f.path)) || files.find(f => /\.html$/i.test(f.path)); if (!main) return ''; let h = main.content;
+  h = h.replace(/<link[^>]+href=["']([^"']+\.css)["'][^>]*>/gi, (m, p) => get(p) != null ? `<style>${get(p)}</style>` : m).replace(/<script[^>]+src=["']([^"']+\.js)["'][^>]*>\s*<\/script>/gi, (m, p) => get(p) != null ? `<script>${get(p).replace(/<\/script/gi, '<\\/script')}<\/script>` : m); return h; };
+const builder = (id, icon, name, kind) => feat(id, icon, name, kind ? 'Generate a full app: files, schema, API docs and a validation report.' : 'Generate a website, preview it safely and download the files.', ['PARTIALLY IMPLEMENTED', `Generates files, runs the checks listed in the report, previews in an isolated frame (on click) and downloads a ZIP. Publishing to GitHub or hosting is blocked by configuration (needs GitHub OAuth + Worker); you upload the ZIP yourself.${kind ? ' Generated back-end code is never executed by Hexa.' : ''}`], el => {
+  const key = kind ? 'ab' : 'sb'; let cur = null, sel = 0;
+  const proj = () => S(key, []).find(p => p.id === cur), save = fn => { const a = S(key, []), p = a.find(i => i.id === cur); fn(p); SW(key, a); };
+  const draw = () => { const a = S(key, []), p = proj();
+    if (!p) { el.innerHTML = `<div class="xbox">${HX.field(kind ? 'Describe the app' : 'Describe the website', 'd', '', 'area')}${HX.select('Style', 'st', kind ? ['web app (HTML/JS front end + Node API)', 'Python API + simple front end', 'front end only'] : ['single page', 'multi page', 'landing page with form'], '')}<div class="fl">${HX.btn('gen', '✨ Generate', '', 0)}</div></div>` + a.map(x => `<div class="xrow"><span>${E(x.name)}<br><small>${x.files.length} files · ${HX.when(x.t)}</small></span>${HX.btn('open', 'Open', `data-id="${x.id}"`)}${HX.btn('del', '🗑', `data-id="${x.id}"`)}</div>`).join(''); return; }
+    const rep = check(p.files, kind), bad = rep.filter(x => x.ok === false).length, f = p.files[sel] || p.files[0];
+    el.innerHTML = `<div class="fl">${HX.btn('back', '← Projects')}${HX.btn('zip', '⬇ Download ZIP', '', 0)}${!kind || p.files.some(x => /\.html$/i.test(x.path)) ? HX.btn('prev', '▶ Preview') : ''}</div><div class="xbox"><b>${E(p.name)}</b> · ${bad ? `<b>${bad} check(s) failed</b> - not ready` : 'all checks passed (these are basic checks, not a full test)'}<br>${rep.map(x => `<small>${x.ok === true ? '✅' : x.ok === false ? '❌' : '➖'} ${E(x.name)}</small>`).join('<br>')}</div><div class="xbox"><div class="xr">${HX.select('File', 'fi', p.files.map((x, i) => [i, x.path]), sel)}</div><textarea class="in" name="ct" rows="14" spellcheck="false" aria-label="File content">${E(f.content)}</textarea><div class="fl">${HX.btn('sv', 'Save file')}</div></div><div class="xbox">${HX.field('Ask AI to change the project', 'rv', '', 'area')}<div class="fl">${HX.btn('rev', 'Revise')}</div></div><div id="pv"></div>`;
+    el.querySelector('[name=fi]').onchange = e => { sel = +e.target.value; draw(); }; };
+  const run = async (d, old) => { const out = await pai(old ? `Current project:\n${old.map(f => `=== FILE: ${f.path} ===\n${f.content}`).join('\n').slice(0, 24000)}\n\nChange request: ${d}` : d, `${kind ? 'Design a small working application: front end, back end, database schema (.sql), API documentation (API.md) and README.md with run and test steps.' : 'Build a complete website.'} Output ONLY files, each as a line "=== FILE: path ===" followed by its full content. ${old ? 'Output only the files that change.' : 'Max 10 files.'} Allowed extensions: html css js json md sql py yaml txt svg. No external secrets or real API keys; use placeholders. Name the project in the first line as "NAME: title".`); const nm = (/^NAME:\s*(.+)$/m.exec(out) || [])[1], files = parseFiles(out).slice(0, 12); if (!files.length) throw Error('The AI did not return files in the expected format. Try again.'); return { nm, files }; };
+  HX.on(el, {
+    gen: async () => { const d = HX.v(el, '[name=d]'); if (d.length < 8) return toast('Describe it in a few words'); const { nm, files } = await run(d + '\nStyle: ' + HX.v(el, '[name=st]')); const a = S(key, []), id = HX.id(); a.unshift({ id, name: (nm || d).slice(0, 60), files: files.filter(f => okPath(f.path)), t: Date.now() }); SW(key, a.slice(0, 15)); cur = id; sel = 0; draw(); },
+    open: d => { cur = d.id; sel = 0; draw(); }, back: () => { cur = null; draw(); },
+    del: d => { if (confirm('Delete this project?')) { SW(key, S(key, []).filter(x => x.id !== d.id)); draw(); } },
+    sv: () => { save(p => { p.files[sel].content = el.querySelector('[name=ct]').value; }); toast('Saved'); draw(); },
+    rev: async () => { const d = HX.v(el, '[name=rv]'); if (!d) return; const { files } = await run(d, proj().files); save(p => files.filter(f => okPath(f.path)).forEach(f => { const e = p.files.find(x => x.path === f.path); e ? e.content = f.content : p.files.push(f); })); draw(); },
+    zip: async () => { const Z = await HX.LIB.zip(), z = new Z(); proj().files.filter(f => okPath(f.path)).forEach(f => z.file(f.path, f.content)); HX.dl((proj().name || 'project').replace(/\s+/g, '-') + '.zip', await z.generateAsync({ type: 'blob' })); },
+    prev: () => { const h = inline(proj().files); if (!h) return toast('No HTML file to preview'); const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.title = 'Preview'; f.style.cssText = 'width:100%;height:420px;border:1px solid #fff3;border-radius:8px;background:#fff'; f.srcdoc = h; el.querySelector('#pv').replaceChildren(f); }
+  }); draw();
+});
+builder('sitebuilder', '🌐', 'Website Builder', 0); builder('appbuilder', '📦', 'App Builder', 1);
+
+/* ---- AUDIO STUDIO ---- */
+feat('audio', '🎙', 'Audio Studio', 'Read text aloud, dictate, and tidy podcast transcripts.', ['PARTIALLY IMPLEMENTED', 'Voiceover uses your device voice (no file export), dictation uses the browser, transcript editing uses your AI provider. Generating original music/audio, voice cloning and transcribing audio files need an external audio provider and Worker (blocked by configuration).'], el => {
+  let rec = null;
+  const voices = () => (speechSynthesis.getVoices() || []).map((v, i) => [i, `${v.name} (${v.lang})`]);
+  el.innerHTML = `<div class="xbox"><b>Voiceover (device voice)</b>${HX.field('Text', 'v', '', 'area')}<div class="xr">${HX.select('Voice', 'vo', voices().length ? voices() : [['', 'default']], '')}${HX.field('Speed', 'sp', '1', 'number', 'min="0.5" max="2" step="0.1"')}</div><label class="xf"><input type="checkbox" name="cn"> This is my text or I have permission to use it. This uses a standard device voice, never a copy of a real person's voice.</label><div class="fl">${HX.btn('say', '🔊 Speak', '', 0)}${HX.btn('stop', '■ Stop')}</div></div>
+    <div class="xbox"><b>Dictation</b><div class="fl">${HX.btn('dict', '🎤 Start / stop dictation')}</div><p class="xm">Uses your browser's speech recognition. Your browser may send audio to its speech service.</p></div>
+    <div class="xbox"><b>Transcript editor</b>${HX.field('Transcript', 'tr', '', 'area', 'rows="8"')}<label class="btn bs">Open .txt/.srt/.vtt<input type="file" name="tf" accept=".txt,.srt,.vtt,text/plain" hidden></label><div class="fl">${HX.btn('clean', '✨ Clean up')}${HX.btn('chap', '📑 Chapters and show notes')}${HX.btn('exp', '⬇ Export .txt')}</div><div id="o"></div></div>`;
+  speechSynthesis.onvoiceschanged = () => { const s = el.querySelector('[name=vo]'); if (s && voices().length) s.innerHTML = voices().map(([i, t]) => `<option value="${i}">${E(t)}</option>`).join(''); };
+  el.querySelector('[name=tf]').onchange = async e => { const f = e.target.files[0]; if (f && f.size < 2e6) { el.querySelector('[name=tr]').value = await f.text(); HX.emit('file.uploaded', { id: HX.id(), name: f.name, tool: 'audio' }); } };
+  HX.on(el, {
+    say: () => { if (!HX.v(el, '[name=cn]')) return toast('Confirm you may use this text'); const t = HX.v(el, '[name=v]'); if (!t) return; HX.pauseVoice(); const u = new SpeechSynthesisUtterance(t.slice(0, 4000)), vs = speechSynthesis.getVoices(), i = HX.v(el, '[name=vo]'); if (vs[i]) u.voice = vs[i]; u.rate = Math.min(2, Math.max(0.5, +HX.v(el, '[name=sp]') || 1)); u.onend = () => HX.resumeVoice(); speechSynthesis.speak(u); },
+    stop: () => { speechSynthesis.cancel(); HX.resumeVoice(); },
+    dict: () => { const R = window.SpeechRecognition || window.webkitSpeechRecognition; if (!R) throw Error('This browser has no speech recognition'); if (rec) { rec.stop(); rec = null; HX.resumeVoice(); return; } HX.pauseVoice(); rec = new R(); rec.continuous = true; rec.interimResults = false; rec.lang = { en: 'en-US', ne: 'ne-NP', hi: 'hi-IN' }[lang] || lang || 'en-US'; rec.onresult = e => { const t = el.querySelector('[name=tr]'); t.value += (t.value ? ' ' : '') + e.results[e.results.length - 1][0].transcript; }; rec.onerror = e => toast('Microphone: ' + e.error); rec.onend = () => { rec = null; HX.resumeVoice(); }; rec.start(); toast('Listening. Press again to stop.'); },
+    clean: async () => { const t = HX.v(el, '[name=tr]'); if (!t) return; el.querySelector('#o').innerHTML = pre(await pai(t.slice(0, 20000), 'Clean this transcript: remove filler words and repeats, fix punctuation, add paragraph breaks. Do not add or change meaning. Keep speaker labels.')); },
+    chap: async () => { const t = HX.v(el, '[name=tr]'); if (!t) return; el.querySelector('#o').innerHTML = pre(await pai(t.slice(0, 20000), 'Write chapter titles with a one-line summary each, then show notes (5 bullets). Use only what is in the transcript.')); },
+    exp: () => HX.dl('transcript.txt', HX.v(el, '[name=tr]'))
+  });
+  return () => { try { rec?.stop(); } catch (e) {} speechSynthesis.cancel(); };
+});
+
+/* ---- DEEP RESEARCH ---- */
+feat('deepresearch', '🔬', 'Deep Research', 'Several searches, compared and written up with the links that were found.', ['PARTIALLY IMPLEMENTED', 'Uses the web-search ability of your AI provider (the free Pollinations search by default). Links shown are only those found in the search results. Quality depends on that provider; Hexa does not verify the claims.'], el => {
+  el.innerHTML = `<div class="xbox">${HX.field('Research question', 'q', '', 'area', 'maxlength="300"')}<div class="fl">${HX.btn('go', '🔬 Research', '', 0)}</div><p class="xm">Uses up to 6 AI calls. Search runs through the free Pollinations service unless your provider supports it. Check important facts at the links.</p></div><div id="o"></div>`;
+  HX.on(el, { go: async () => {
+    const q = HX.v(el, '[name=q]'); if (q.length < 6) return toast('Ask a full question'); const o = el.querySelector('#o'); o.innerHTML = HX.empty('⏳ Planning…');
+    const j = await pai(q, 'Split this into 3 specific web search queries. Reply {"queries":["..."]}.', { json: true }); const qs = (j.queries || []).map(String).slice(0, 3); if (!qs.length) throw Error('Could not plan searches');
+    const found = []; for (const [i, s] of qs.entries()) { o.innerHTML = HX.empty(`⏳ Searching ${i + 1}/${qs.length}: ${E(s)}`); try { found.push({ q: s, a: await P3.retry(() => pai(s, 'Answer from current web search results. For each claim give the source URL and publication date if shown, otherwise write "date not shown".', { web: s }), 2) }); } catch (e) { found.push({ q: s, a: 'SEARCH FAILED: ' + e.message }); } }
+    const body = found.map((f, i) => `[S${i + 1}] Query: ${f.q}\n${f.a}`).join('\n\n').slice(0, 14000);
+    const rep = await pai(`Question: ${q}\n\nFindings:\n${body}`, 'Write a structured report using ONLY the findings. Sections: Answer, Evidence (cite as [S1], [S2]), Where sources disagree, What is current versus possibly outdated (use dates only if given), What could not be confirmed. Do not add facts, links or dates that are not in the findings.');
+    const urls = [...new Set((body.match(/https?:\/\/[^\s)\]>"']+/g) || []).map(u => u.replace(/[.,;]+$/, '')))].slice(0, 20);
+    o.innerHTML = `<div class="xbox">${pre(rep)}<b>Links found in the search results</b>${urls.map(u => `<div><a href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(u)}</a></div>`).join('') || '<p>No links were returned by the search, so treat this as unverified.</p>'}<div class="fl">${HX.btn('dl', '⬇ Save report')}</div></div>`; o.querySelector('[data-a=dl]').onclick = () => HX.dl('research.md', `# ${q}\n\n${rep}\n\n## Links\n${urls.join('\n')}`, 'text/markdown'); HX.log('deepresearch', q, q, rep);
+  } });
+});
+
+/* ---- PAPER ANALYZER ---- */
+feat('paper', '📄', 'Paper Analyzer', 'Upload a research paper PDF and get methods, findings, limits and a glossary with page numbers.', ['PARTIALLY IMPLEMENTED', 'Works on PDFs that contain text (first 40 pages). Scanned PDFs without text cannot be read. Page references come from page markers Hexa adds; the AI can still make mistakes, so check the page.'], el => {
+  let txt = '', name = '';
+  el.innerHTML = `<div class="xbox"><label class="btn bs">📄 Choose PDF or .txt<input type="file" name="f" accept="application/pdf,.pdf,.txt,text/plain" hidden></label><p id="info" class="xm">No file yet.</p><div class="fl">${HX.btn('an', 'Analyze paper', '', 0)}</div>${HX.field('Ask a question about it', 'q', '')}<div class="fl">${HX.btn('ask', 'Ask')}</div><div id="o"></div></div>`;
+  el.querySelector('[name=f]').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 25e6) return toast('File is larger than 25 MB'); const i = el.querySelector('#info'); i.textContent = 'Reading…';
+    try { if (/\.txt$/i.test(f.name)) txt = '[page 1]\n' + await f.text(); else { await pdfLib(); const d = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise; txt = ''; for (let p = 1; p <= Math.min(d.numPages, 40); p++) { const c = await (await d.getPage(p)).getTextContent(); txt += `[page ${p}]\n` + c.items.map(x => x.str).join(' ') + '\n'; } i.textContent = `${f.name}: ${d.numPages} pages (reading first ${Math.min(40, d.numPages)})`; }
+      if (txt.replace(/\[page \d+\]/g, '').trim().length < 200) { txt = ''; throw Error('No readable text. This looks like a scanned PDF, which Hexa cannot read here.'); } name = f.name; if (!/\.pdf$/i.test(f.name)) i.textContent = f.name; HX.emit('file.uploaded', { id: HX.id(), name: f.name, tool: 'paper' }); } catch (x) { txt = ''; i.textContent = '⚠️ ' + x.message; } };
+  const sys = 'You analyze a research paper. Use only the text provided. Cite page numbers as (p. N) using the [page N] markers. If something is not in the text, say it is not stated.';
+  HX.on(el, {
+    an: async () => { if (!txt) return toast('Choose a readable paper first'); el.querySelector('#o').innerHTML = pre(await pai(txt.slice(0, 40000), sys + ' Write: Research question, Methodology, Key findings, Limitations (stated and apparent), and a glossary of 8 hard terms in plain language.')); },
+    ask: async () => { const q = HX.v(el, '[name=q]'); if (!txt || !q) return toast('Choose a paper and type a question'); el.querySelector('#o').innerHTML = pre(await pai(`Question: ${q}\n\nPaper:\n${txt.slice(0, 40000)}`, sys)); }
+  });
+});
+
+/* ---- LIVE DATA ---- */
+const LD = { weather: ['Weather (Open-Meteo)', 'https://api.open-meteo.com/v1/forecast?latitude=27.7&longitude=85.3&current_weather=true', j => j?.current_weather && typeof j.current_weather.temperature === 'number', j => `Temperature ${j.current_weather.temperature}°C, wind ${j.current_weather.windspeed} km/h (Kathmandu coordinates)`], fx: ['USD exchange rates (Frankfurter)', 'https://api.frankfurter.app/latest?from=USD', j => j?.rates && typeof j.rates === 'object', j => `Rates on ${j.date}: ` + Object.entries(j.rates).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(', ')] };
+feat('livedata', '📡', 'Live Data', 'Fetch public JSON data with timestamps, validation and a short cache.', ['PARTIALLY IMPLEMENTED', 'Works with public APIs that allow browser access (CORS). APIs that need secret keys must go through a Worker and are blocked by configuration. Data is cached 10 minutes on this device.'], el => {
+  el.innerHTML = `<div class="xbox">${HX.select('Source', 's', [...Object.entries(LD).map(([k, v]) => [k, v[0]]), ['custom', 'Custom public JSON URL']], 'weather')}${HX.field('Custom https URL (no keys in the link)', 'u', '', 'url')}<div class="fl">${HX.btn('get', 'Get data', '', 0)}${HX.btn('fresh', 'Refresh now')}</div><div id="o"></div></div>`;
+  const get = async force => { const s = HX.v(el, '[name=s]'), url = s === 'custom' ? HX.v(el, '[name=u]') : LD[s][1], o = el.querySelector('#o'); if (!/^https:\/\//i.test(url) || /[?&](key|token|apikey|api_key)=/i.test(url)) throw Error('Use an https:// URL without keys or tokens in it');
+    const cache = S('ld', {}), c = cache[url]; if (!force && c && Date.now() - c.t < 6e5) { o.innerHTML = `<div class="xbox">${pre(c.txt)}<small>Cached · retrieved ${new Date(c.t).toLocaleTimeString()}</small></div>`; return; }
+    let j; try { const ct = new AbortController(), to = setTimeout(() => ct.abort(), 10000); const r = await fetch(url, { signal: ct.signal }); clearTimeout(to); if (!r.ok) throw Error('The provider answered HTTP ' + r.status); j = await r.json(); } catch (e) { o.innerHTML = `<div class="xbox">⚠️ ${E(e.name === 'AbortError' ? 'The provider took too long' : e.message === 'Failed to fetch' ? 'Could not reach the provider (offline, blocked, or it does not allow browser access)' : e.message)}${c ? `<br><small>Last good data from ${new Date(c.t).toLocaleString()} is kept but not shown as current.</small>` : ''}</div>`; return; }
+    if (s !== 'custom' && !LD[s][2](j)) { o.innerHTML = `<div class="xbox">⚠️ The provider's answer did not have the expected shape, so it was not shown.</div>`; return; }
+    const txt = s === 'custom' ? JSON.stringify(j, null, 2).slice(0, 3000) : LD[s][3](j); cache[url] = { t: Date.now(), txt }; SW('ld', cache); o.innerHTML = `<div class="xbox">${pre(txt)}<small>Live · retrieved ${new Date().toLocaleTimeString()} from ${E(new URL(url).host)}</small></div>`; };
+  HX.on(el, { get: () => get(false), fresh: () => get(true) });
+});
+
+/* ---- KNOWLEDGE GRAPH ---- */
+const words = t => [...new Set(String(t).toLowerCase().match(/[a-zऀ-ॿ]{5,}/g) || [])].filter(w => !/^(which|their|there|about|would|could|should|these|those|after|before|where|other)$/.test(w));
+feat('graph', '🕸', 'Knowledge Graph', 'See how your projects, notes and (if you allow) memories connect.', ['PARTIALLY IMPLEMENTED', 'Links are found by shared words in your own content on this device, rebuilt each time you open it. They are hints, not proven relations.'], el => {
+  let mem = false;
+  const draw = () => {
+    const N = []; WS().p.forEach(p => N.push({ t: 'Project', l: p.n, w: words([p.n, p.notes, ...p.tasks.map(t => t.t)].join(' ')) })); HB().kb.forEach(k => N.push({ t: 'Note', l: String(k.x).slice(0, 40), w: words(k.x) })); HX.list('article').forEach(a => N.push({ t: 'Article', l: a.title, w: words(a.title + JSON.stringify(a.data).slice(0, 2000)) })); if (mem) MEMS().items.forEach(m => N.push({ t: 'Memory', l: m.text.slice(0, 40), w: words(m.text) }));
+    const nodes = N.slice(0, 40), edges = []; nodes.forEach((a, i) => nodes.forEach((b, j) => { if (j > i) { const sh = a.w.filter(w => b.w.includes(w)); if (sh.length) edges.push([i, j, sh.slice(0, 3)]); } }));
+    nodes.forEach((n, i) => { const a = 2 * Math.PI * i / Math.max(1, nodes.length); n.x = 200 + 150 * Math.cos(a); n.y = 160 + 130 * Math.sin(a); });
+    const col = { Project: '#00e5ff', Note: '#7cff9b', Article: '#ffd166', Memory: '#ff8fab' };
+    el.innerHTML = `<div class="xbox"><label class="xf"><input type="checkbox" name="mm" ${mem ? 'checked' : ''}> Include my memories (private, shown only to you)</label></div>` + (nodes.length ? `<svg viewBox="0 0 400 320" style="width:100%;max-height:420px" role="img" aria-label="Knowledge graph">${edges.map(([i, j]) => `<line x1="${nodes[i].x}" y1="${nodes[i].y}" x2="${nodes[j].x}" y2="${nodes[j].y}" stroke="#fff4"/>`).join('')}${nodes.map((n, i) => `<g data-i="${i}" tabindex="0" role="button" aria-label="${E(n.t + ': ' + n.l)}" style="cursor:pointer"><circle cx="${n.x}" cy="${n.y}" r="9" fill="${col[n.t]}"/><text x="${n.x}" y="${n.y + 20}" font-size="8" text-anchor="middle" fill="currentColor">${E(n.l.slice(0, 16))}</text></g>`).join('')}</svg><div id="in" class="xbox">Tap a dot to inspect its connections.</div>` : HX.empty('Nothing to connect yet. Add projects, Hub notes or saved articles.'));
+    const pick = i => { const n = nodes[i]; el.querySelector('#in').innerHTML = `<b>${E(n.t)}: ${E(n.l)}</b>` + (edges.filter(e => e[0] === i || e[1] === i).map(e => { const o = nodes[e[0] === i ? e[1] : e[0]]; return `<p>↔ ${E(o.t)}: ${E(o.l)}<br><small>shared words: ${E(e[2].join(', '))}</small></p>`; }).join('') || '<p>No connections found.</p>'); };
+    el.querySelectorAll('g[data-i]').forEach(g => { g.onclick = () => pick(+g.dataset.i); g.onkeydown = e => { if (e.key === 'Enter') pick(+g.dataset.i); }; });
+    el.querySelector('[name=mm]').onchange = e => { mem = e.target.checked; draw(); };
+  }; draw();
+});
+
+/* ---- RESEARCH MONITOR ---- */
+const monRun = async t => { const a = await pai(`Topic: ${t.topic}`, 'Using current web search, list up to 5 recent developments on the topic. For each line give: title - date if shown (else "date not shown") - URL. If nothing new, reply NONE.', { web: t.topic + ' latest news' }); const urls = [...new Set((a.match(/https?:\/\/[^\s)\]>"']+/g) || []).map(u => u.replace(/[.,;]+$/, '')))]; const fresh = urls.filter(u => !t.seen.includes(u)); t.seen = [...fresh, ...t.seen].slice(0, 200); t.last = Date.now(); return { fresh, text: a }; };
+feat('monitor', '📰', 'Research Monitor', 'Follow topics. Hexa re-checks while open and tells you about new links only once.', ['PARTIALLY IMPLEMENTED', 'Checks run only while Hexa is open on this device. Always-on checks and push notifications need a Worker cron trigger and are blocked by configuration.'], el => {
+  const draw = () => { const m = S('mon', []); el.innerHTML = `<div class="xbox">${HX.field('Topic', 't', '', 'text', 'maxlength="80"')}${HX.select('Check every', 'e', [['60', 'hour'], ['360', '6 hours'], ['1440', 'day']], '360')}<div class="fl">${HX.btn('add', 'Follow', '', 0)}</div></div>` + m.map(t => `<div class="xbox"><b>${E(t.topic)}</b> · every ${t.every} min<br><small>${t.last ? 'Last checked ' + HX.when(t.last) : 'Not checked yet'} · ${t.hits.length} link(s) found</small>${t.hits.slice(0, 5).map(h => `<div><small>${HX.when(h.t)}</small> <a href="${E(h.u)}" target="_blank" rel="noopener noreferrer">${E(h.u.slice(0, 70))}</a></div>`).join('')}<div class="fl">${HX.btn('now', 'Check now', `data-id="${t.id}"`)}${HX.btn('del', 'Unfollow', `data-id="${t.id}"`)}</div></div>`).join(''); };
+  HX.on(el, {
+    add: () => { const t = HX.v(el, '[name=t]'); if (!t) return; const m = S('mon', []); m.push({ id: HX.id(), topic: t, every: +HX.v(el, '[name=e]'), seen: [], hits: [], last: 0 }); SW('mon', m); draw(); },
+    now: async d => { const m = S('mon', []), t = m.find(x => x.id === d.id), r = await monRun(t); r.fresh.forEach(u => t.hits.unshift({ t: Date.now(), u })); t.hits = t.hits.slice(0, 30); SW('mon', m); P3.notify('Research Monitor', r.fresh.length ? r.fresh.length + ' new link(s) for ' + t.topic : 'Nothing new for ' + t.topic); draw(); },
+    del: d => { SW('mon', S('mon', []).filter(x => x.id !== d.id)); draw(); }
+  }); draw();
+});
+let monBusy = false;
+setInterval(async () => { if (!me || monBusy || !HX.online() || busy) return; const m = S('mon', []), t = m.find(x => Date.now() - x.last >= x.every * 6e4 && x.last); if (!t) return; monBusy = true; try { const r = await monRun(t); r.fresh.forEach(u => t.hits.unshift({ t: Date.now(), u })); t.hits = t.hits.slice(0, 30); SW('mon', m); if (r.fresh.length) P3.notify('Research Monitor', r.fresh.length + ' new link(s) for ' + t.topic); } catch (e) { t.last = Date.now(); SW('mon', m); } finally { monBusy = false; } }, 60000);
+
+/* ---- API GATEWAY, ROOMS: blocked or partial ---- */
+feat('gateway', '🔑', 'API Gateway', 'Hexa API keys for your own apps.', ['BLOCKED BY CONFIGURATION', 'Needs Worker routes, a D1 table that stores only key hashes, and per-key limits. None exist in your Worker.'], el => blocked(el, 'API keys must be created and checked by a server so the secret is never stored in this page. Your Worker does not have that code yet.', ['A Cloudflare Worker route for creating and revoking keys (show the key once, store only a hash)', 'A D1 table for key hashes, permissions and usage counts', 'Rate limiting and quota checks on every request', 'Your Worker source so this can be added without breaking /api/chat']));
+feat('rooms', '🏢', 'Team Rooms', 'Shared workspaces for a team.', ['PARTIALLY IMPLEMENTED', 'Shared meeting rooms and article sharing from the earlier feature pack exist but are off until the Worker extension is deployed. Roles, invitations and activity tracking are not built.'], el => { el.innerHTML = `<div class="xbox"><p>Team rooms need a server to enforce who can see what.</p><div class="fl">${HX.btn('m', '🎥 Meeting Room', '', 0)}${HX.btn('k', '📚 Knowledge Sharing')}</div><p class="xm">Blocked by configuration: invitations, roles, per-workspace permissions and activity tracking need the Worker extension and D1 tables.</p></div>`; HX.on(el, { m: () => HX.go('meeting'), k: () => HX.go('knowledge') }); });
+feat('webop', '🧭', 'Web Operator', 'Automate websites in an isolated browser.', ['BLOCKED BY CONFIGURATION', 'Needs an isolated cloud browser (for example Cloudflare Browser Rendering) behind a Worker. A web page cannot safely control other websites.'], el => blocked(el, 'Operating other websites requires a separate isolated browser and a server that enforces confirmation for purchases, forms and account changes.', ['Cloudflare Browser Rendering (or similar) enabled on your account', 'A Worker endpoint that runs only approved steps and asks you before consequential actions', 'Allow-listed websites']));
+
+/* ---- SKILLS ---- */
+feat('skills', '🧩', 'Custom Skills', 'Reusable instructions with versions, tests and permitted tools.', ['PARTIALLY IMPLEMENTED', 'Skills are stored on this device. Permitted tools are enforced here: a skill can only search the web or read your memories if you tick that box.'], el => {
+  let cur = null;
+  const all = () => S('skills', []), save = fn => { const a = all(); fn(a); SW('skills', a); };
+  const run = async (s, input) => { const mem = s.mem ? '\n\nUser memories (private):\n' + MEMS().items.map(m => '- ' + m.text).join('\n').slice(0, 2000) : ''; return pai(input, s.instr + mem + (s.web ? '' : '\nYou have no web access.'), s.web ? { web: input } : {}); };
+  P3.runSkill = run;
+  const draw = () => { const a = all(), s = a.find(x => x.id === cur);
+    if (!s) { el.innerHTML = `<div class="xbox"><b>New skill</b>${HX.field('Name', 'n', '', 'text', 'maxlength="40"')}${HX.field('Instructions', 'i', '', 'area')}<label class="xf"><input type="checkbox" name="w"> May search the web</label><label class="xf"><input type="checkbox" name="m"> May read my memories</label><div class="fl">${HX.btn('add', 'Create', '', 0)}</div></div>` + a.map(x => `<div class="xrow"><span><b>${E(x.name)}</b> v${x.v.length} ${x.on ? '🟢 published' : '⚪ draft'}</span>${HX.btn('open', 'Open', `data-id="${x.id}"`)}</div>`).join(''); return; }
+    const last = s.v[s.v.length - 1];
+    el.innerHTML = `<div class="fl">${HX.btn('back', '← Skills')}</div><div class="xbox"><b>${E(s.name)}</b> · version ${s.v.length}${HX.field('Instructions', 'i', s.instr, 'area')}<label class="xf"><input type="checkbox" name="w" ${s.web ? 'checked' : ''}> May search the web</label><label class="xf"><input type="checkbox" name="m" ${s.mem ? 'checked' : ''}> May read my memories</label><div class="fl">${HX.btn('save', 'Save new version', '', 0)}${HX.btn('pub', s.on ? 'Unpublish' : 'Publish')}${HX.btn('del', 'Delete')}</div><small>${last.tested ? '✅ Version tested' : 'Not tested yet. Test before publishing.'}</small></div><div class="xbox"><b>Test</b>${HX.field('Sample input', 'ti', '', 'area')}<div class="fl">${HX.btn('test', 'Run test')}</div><div id="o"></div></div><div class="xbox"><b>Versions</b>${s.v.map((v, i) => `<div class="xrow"><small>v${i + 1} · ${HX.when(v.t)}${v.tested ? ' · tested' : ''}</small>${HX.btn('rest', 'Restore', `data-i="${i}"`)}</div>`).join('')}</div>`; };
+  HX.on(el, {
+    add: () => { const n = HX.v(el, '[name=n]'), i = HX.v(el, '[name=i]'); if (!n || i.length < 10) return toast('Add a name and instructions'); save(a => a.push({ id: HX.id(), name: n, instr: i, web: HX.v(el, '[name=w]'), mem: HX.v(el, '[name=m]'), on: false, v: [{ t: Date.now(), instr: i, web: HX.v(el, '[name=w]'), mem: HX.v(el, '[name=m]'), tested: false }] })); draw(); },
+    open: d => { cur = d.id; draw(); }, back: () => { cur = null; draw(); },
+    save: () => { save(a => { const s = a.find(x => x.id === cur); s.instr = HX.v(el, '[name=i]'); s.web = HX.v(el, '[name=w]'); s.mem = HX.v(el, '[name=m]'); s.on = false; s.v.push({ t: Date.now(), instr: s.instr, web: s.web, mem: s.mem, tested: false }); }); toast('New version saved. Test it, then publish.'); draw(); },
+    test: async () => { const s = all().find(x => x.id === cur), o = await run(s, HX.v(el, '[name=ti]') || 'Hello'); save(a => { a.find(x => x.id === cur).v.at(-1).tested = true; }); el.querySelector('#o').innerHTML = pre(o); },
+    pub: () => { const s = all().find(x => x.id === cur); if (!s.on && !s.v.at(-1).tested) return toast('Run a test on this version first'); save(a => { const x = a.find(i => i.id === cur); x.on = !x.on; }); draw(); },
+    del: () => { if (confirm('Delete this skill?')) { save(a => a.splice(a.findIndex(x => x.id === cur), 1)); cur = null; draw(); } },
+    rest: d => { save(a => { const s = a.find(x => x.id === cur), v = s.v[+d.i]; s.instr = v.instr; s.web = v.web; s.mem = v.mem; s.on = false; s.v.push({ ...v, t: Date.now(), tested: false }); }); draw(); }
+  }); draw();
+});
+
+/* ---- PLUGINS (integrations you have connected) ---- */
+feat('plugins', '🔌', 'Integrations', 'See what is connected and disconnect it.', ['PARTIALLY IMPLEMENTED', 'Shows real connection status for the AI providers and cloud account you configured, and lets you remove keys. Installing third-party plugins needs a server that verifies permissions and is blocked by configuration.'], el => {
+  const draw = () => { const p = P(), pr = PL.map(k => [k, PN(k)]); el.innerHTML = '<div class="sec">AI providers</div>' + pr.map(([k, n]) => { const has = k === 'free' || !!(p.keys || {})[k]; return `<div class="xrow"><span><b>${E(n)}</b><br><small>${has ? (k === 'free' ? 'No key needed' : 'Key saved on this device') : 'Not connected'} · permission: send your chat messages to this provider${p.prov === k ? ' · <b>in use</b>' : ''}</small></span>${has && k !== 'free' ? HX.btn('rm', 'Disconnect', `data-k="${k}"`) : ''}</div>`; }).join('') + `<div class="sec">Hexa cloud account</div><div class="xrow"><span>${HX.cloud() ? '🟢 Connected' : '⚪ Not connected'}</span>${HX.cloud() ? '' : HX.btn('cl', 'Open cloud settings')}</div><p class="xm">Third-party plugins, email, calendar providers and GitHub: blocked by configuration (OAuth apps and a Worker that checks permissions are required).</p>`; };
+  HX.on(el, { rm: d => { if (!confirm('Remove the saved key for this provider from this device?')) return; const p = P(); delete p.keys[d.k]; if (p.prov === d.k) p.prov = 'free'; W('hx_p_' + me, p); draw(); }, cl: () => openCloud() }); draw();
+});
+
+/* ---- PERSONALIZATION ---- */
+feat('personal', '🎚', 'Personalization Lab', 'Choose how Hexa answers and see what it has learned about your habits.', ['PARTIALLY IMPLEMENTED', 'Answer style and a list of your most-opened features, stored on this device. Nothing is learned unless you switch it on.'], el => {
+  const draw = () => { const z = S('pz', { on: false, c: {} }), top = Object.entries(z.c).sort((a, b) => b[1] - a[1]).slice(0, 5), st = P().style || {}; el.innerHTML = `<div class="xbox"><b>Answer style</b><p>${Object.entries(st).filter(([, v]) => v).map(([k, v]) => E(k + ': ' + v)).join(' · ') || 'Default'}</p><div class="fl">${HX.btn('sty', '🎛 Change style', '', 0)}</div></div><div class="xbox"><label class="xf"><input type="checkbox" name="on" ${z.on ? 'checked' : ''}> Remember which features I open most</label>${z.on ? (top.map(([k, n]) => `<div class="xrow"><span>${E(HX.mods[k]?.name || k)} · ${n}×</span>${HX.btn('go', 'Open', `data-id="${k}"`)}</div>`).join('') || HX.empty('Nothing yet.')) : '<p class="xm">Off. Nothing is being recorded.</p>'}<div class="fl">${HX.btn('reset', 'Reset everything')}</div></div>`; el.querySelector('[name=on]').onchange = e => { const z2 = S('pz', { on: false, c: {} }); z2.on = e.target.checked; SW('pz', z2); draw(); }; };
+  HX.on(el, { sty: () => hxStyle(), go: d => HX.go(d.id), reset: () => { if (!confirm('Reset your answer style and learned habits?')) return; const p = P(); p.style = {}; W('hx_p_' + me, p); SW('pz', { on: false, c: {} }); draw(); } }); draw();
+});
+const baseGo = HX.go; HX.go = function (id, arg) { if (me && HX.mods[id]) { const z = S('pz', { on: false, c: {} }); if (z.on) { z.c[id] = (z.c[id] || 0) + 1; SW('pz', z); } } return baseGo.call(this, id, arg); };
+
+/* ---- RECOVERY ---- */
+feat('recovery', '🛟', 'Recovery Manager', 'Resume interrupted runs and see what went wrong.', ['PARTIALLY IMPLEMENTED', 'Autopilot runs are saved after every step. Interrupted runs are detected when Hexa reopens and can be resumed. Duplicate side effects cannot occur because tasks only write text. Server-side recovery is blocked by configuration.'], el => {
+  const draw = () => { HX.ap.recover(); const r = S('ap', []).filter(x => ['interrupted', 'failed', 'paused'].includes(x.status)); el.innerHTML = '<div class="sec">Runs that need attention</div>' + (r.map(x => `<div class="xrow"><span>${E(x.goal.slice(0, 70))}<br><small>${E(x.status)}</small></span>${HX.btn(x.status === 'failed' ? 'retry' : 'res', x.status === 'failed' ? 'Retry' : 'Resume', `data-id="${x.id}"`)}</div>`).join('') || HX.empty('Nothing needs attention.')) + '<div class="sec">Recovery history</div>' + (S('rec', []).map(l => `<div class="xrow"><small>${HX.when(l.t)} · ${E(l.m)}</small></div>`).join('') || HX.empty('Empty.')); };
+  HX.on(el, { res: d => { HX.ap.go(d.id); HX.go('autopilot', d.id); }, retry: d => { HX.ap.retry(d.id); HX.ap.go(d.id); HX.go('autopilot', d.id); } }); draw();
+});
+
+/* ---- BENCHMARK ---- */
+const BENCH = [['What is 17 times 23? Reply with only the number.', a => /\b391\b/.test(a)], ['What is the capital of Australia? Reply with one word.', a => /canberra/i.test(a)], ['Reverse the word "hexa". Reply with only the result.', a => /axeh/i.test(a)], ['Is 97 a prime number? Reply yes or no.', a => /^\W*yes/i.test(a)], ['Translate "thank you" into Spanish. Reply with one word.', a => /gracias/i.test(a)]];
+feat('bench', '⏱', 'Model Benchmark', 'Time and check your connected AI providers on the same five questions.', ['PARTIALLY IMPLEMENTED', 'Measures latency, reliability and correctness on 5 fixed questions for providers you connected. Cost is not measured. Results are for this browser; they do not change routing for other users.'], el => {
+  const draw = () => { const r = S('bench', []), p = P(), provs = PL.filter(k => k === 'free' || (p.keys || {})[k]); el.innerHTML = `<div class="xbox"><p>Runs ${BENCH.length} short questions on: ${provs.map(k => E(PN(k))).join(', ')}. Uses ${BENCH.length * provs.length} AI calls.</p><div class="fl">${HX.btn('run', '▶ Run benchmark', '', 0)}</div></div>` + (r.length ? `<table class="xt" style="width:100%;font-size:12px"><tr><th>Date</th><th>Provider</th><th>Model</th><th>Avg time</th><th>Correct</th><th>Errors</th></tr>${r.map(x => `<tr><td>${HX.when(x.t)}</td><td>${E(x.p)}</td><td>${E(x.m)}</td><td>${x.avg ? x.avg + ' ms' : '-'}</td><td>${x.ok}/${x.n}</td><td>${x.err}${x.msg ? ' (' + E(x.msg) + ')' : ''}</td></tr>`).join('')}</table>${r[0] ? `<div class="fl">${HX.btn('use', 'Use fastest correct provider', '', 0)}</div>` : ''}` : '') + '<p class="xm">Quality here only means "answered these 5 questions correctly". Cost: not measured.</p>'; };
+  HX.on(el, {
+    run: async () => { const p = P(), provs = PL.filter(k => k === 'free' || (p.keys || {})[k]), res = []; for (const k of provs) { const row = { t: Date.now(), p: PN(k), k, m: (p.models || {})[k] || (Array.isArray(PROV[k]?.m) ? PROV[k].m[0] : PROV[k]?.m) || 'default', n: BENCH.length, ok: 0, err: 0, ms: [] }; for (const [q, chk] of BENCH) { const t0 = Date.now(); try { const a = await ask([{ role: 'user', content: q }], 'Answer briefly.', k); row.ms.push(Date.now() - t0); if (chk(String(a))) row.ok++; } catch (e) { row.err++; row.msg = String(e.message).slice(0, 50); } } row.avg = row.ms.length ? Math.round(row.ms.reduce((a, b) => a + b, 0) / row.ms.length) : 0; delete row.ms; res.push(row); } SW('bench', [...res, ...S('bench', [])].slice(0, 30)); draw(); },
+    use: () => { const best = S('bench', []).filter(x => x.ok > 0 && x.avg).sort((a, b) => b.ok - a.ok || a.avg - b.avg)[0]; if (!best) return toast('No provider answered correctly'); const p = P(); p.prov = best.k; W('hx_p_' + me, p); toast('Now using ' + best.p); }
+  }); draw();
+});
+
+/* ---- TRUST DASHBOARD ---- */
+feat('trust', '🛡', 'Trust Dashboard', 'See which AI answered, what it was sent and whether it returned links.', ['PARTIALLY IMPLEMENTED', 'Shows a factual log of AI calls on this device (no message text is stored). Hexa does not compute confidence scores and cannot verify answers; the dashboard says so instead of inventing a number.'], el => {
+  const draw = () => { const t = S('tr', []), bad = t.filter(x => !x.ok).length; el.innerHTML = `<div class="xbox"><b>${t.length}</b> AI calls recorded · <b>${bad}</b> failed · <b>${t.filter(x => x.web).length}</b> used web search · <b>${t.filter(x => x.src).length}</b> returned links<p class="xm">Hexa does not score how trustworthy an answer is. A link in an answer is not proof that it is correct; open it and check.</p><div class="fl">${HX.btn('clr', 'Clear log')}</div></div><table class="xt" style="width:100%;font-size:12px"><tr><th>Time</th><th>Provider</th><th>Sent</th><th>Web</th><th>Image</th><th>Links</th><th>Result</th></tr>${t.slice(0, 40).map(x => `<tr><td>${HX.when(x.t)}</td><td>${E(x.prov)}</td><td>${x.chars} chars</td><td>${x.web ? 'yes' : 'no'}</td><td>${x.img ? 'yes' : 'no'}</td><td>${x.src ? 'yes' : 'no'}</td><td>${x.ok ? x.ms + ' ms' : '⚠️ ' + E(x.err || 'failed')}</td></tr>`).join('')}</table>`; };
+  HX.on(el, { clr: () => { SW('tr', []); draw(); } }); draw();
+});
+
+/* ---- DATA VAULT (encrypted on this device) ---- */
+const IDB = (() => { let p; const open = () => p || (p = new Promise((ok, no) => { const r = indexedDB.open('hexa_vault', 1); r.onupgradeneeded = () => r.result.createObjectStore('f', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); const tx = async (m, fn) => { const d = await open(); return new Promise((ok, no) => { const t = d.transaction('f', m), s = t.objectStore('f'), r = fn(s); t.oncomplete = () => ok(r.result); t.onerror = () => no(t.error); }); }; return { put: v => tx('readwrite', s => s.put(v)), del: id => tx('readwrite', s => s.delete(id)), all: () => tx('readonly', s => s.getAll()) }; })();
+const b64 = u => btoa(String.fromCharCode(...u)), unb = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const vkey = async (pw, salt) => { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 200000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); };
+const enc = async (key, buf) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv, data: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, buf) }; };
+const vlog = m => { const a = S('vaudit', []); a.unshift({ t: Date.now(), m }); SW('vaudit', a.slice(0, 200)); };
+feat('vault', '🔐', 'Data Vault', 'Keep sensitive files encrypted on this device with your own passphrase.', ['PARTIALLY IMPLEMENTED', 'Real AES-256 encryption in your browser; files never leave this device. There is no recovery if you forget the passphrase. Server-side vaults, sharing and server audit need R2 and a Worker and are blocked by configuration.'], el => {
+  let key = null;
+  const cfg = () => S('vault', null);
+  const draw = async () => {
+    const c = cfg();
+    if (!key) { el.innerHTML = `<div class="xbox"><b>${c ? 'Unlock vault' : 'Create vault'}</b>${HX.field('Passphrase (at least 8 characters)', 'pw', '', 'password', 'autocomplete="off"')}<div class="fl">${HX.btn('unlock', c ? 'Unlock' : 'Create', '', 0)}</div><p class="xm">Your passphrase is never stored. If you forget it, the files cannot be recovered.</p></div>`; return; }
+    const files = (await IDB.all()).filter(f => f.user === me).sort((a, b) => b.t - a.t);
+    el.innerHTML = `<div class="xbox"><label class="btn bs">➕ Add file (max 5 MB)<input type="file" name="f" hidden></label>${HX.field('Delete files after (days, 0 = keep)', 'ret', String(c.ret || 0), 'number', 'min="0" max="3650"')}<div class="fl">${HX.btn('ret', 'Save retention')}${HX.btn('lock', '🔒 Lock')}</div></div>` + (files.map(f => `<div class="xrow"><span>${E(f.name)}<br><small>${(f.size / 1024).toFixed(1)} KB · ${HX.when(f.t)}</small></span>${HX.btn('open', 'Decrypt and download', `data-id="${f.id}"`)}${HX.btn('del', 'Securely delete', `data-id="${f.id}"`)}</div>`).join('') || HX.empty('The vault is empty.')) + `<div class="sec">Access log</div>` + S('vaudit', []).slice(0, 15).map(l => `<div class="xrow"><small>${HX.when(l.t)} · ${E(l.m)}</small></div>`).join('');
+    el.querySelector('[name=f]').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 5e6) return toast('File is larger than 5 MB'); const x = await enc(key, await f.arrayBuffer()); await IDB.put({ id: HX.id(), user: me, name: f.name.slice(0, 100), size: f.size, t: Date.now(), iv: x.iv, data: x.data }); vlog('Added ' + f.name); HX.emit('file.uploaded', { id: HX.id(), name: f.name, tool: 'vault' }); draw(); };
+  };
+  HX.on(el, {
+    unlock: async () => { const pw = HX.v(el, '[name=pw]'); if (pw.length < 8) return toast('Use at least 8 characters'); const c = cfg(); if (!c) { const salt = crypto.getRandomValues(new Uint8Array(16)), k = await vkey(pw, salt), v = await enc(k, new TextEncoder().encode('hexa-vault-ok')); SW('vault', { salt: b64(salt), iv: b64(v.iv), chk: b64(new Uint8Array(v.data)), ret: 0 }); key = k; vlog('Vault created'); } else { const k = await vkey(pw, unb(c.salt)); try { await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb(c.iv) }, k, unb(c.chk)); } catch (e) { vlog('Failed unlock attempt'); throw Error('Wrong passphrase'); } key = k; vlog('Unlocked'); if (c.ret > 0) for (const f of await IDB.all()) if (f.user === me && Date.now() - f.t > c.ret * 864e5) { await IDB.put({ ...f, data: crypto.getRandomValues(new Uint8Array(f.data.byteLength)).buffer }); await IDB.del(f.id); vlog('Retention: deleted ' + f.name); } } draw(); },
+    lock: () => { key = null; vlog('Locked'); draw(); },
+    ret: () => { const c = cfg(); c.ret = Math.max(0, Math.min(3650, +HX.v(el, '[name=ret]') || 0)); SW('vault', c); toast('Saved'); },
+    open: async d => { const f = (await IDB.all()).find(x => x.id === d.id && x.user === me); if (!f) throw Error('File not found'); const buf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: f.iv }, key, f.data); vlog('Downloaded ' + f.name); HX.dl(f.name, new Blob([buf])); },
+    del: async d => { if (!confirm('Delete this file permanently?')) return; const f = (await IDB.all()).find(x => x.id === d.id && x.user === me); if (!f) return; await IDB.put({ ...f, data: crypto.getRandomValues(new Uint8Array(f.data.byteLength)).buffer }); await IDB.del(d.id); vlog('Deleted ' + f.name); draw(); }
+  }); draw();
+  return () => { key = null; };
+});
+
+/* ---- RELIABILITY / HEALTH ---- */
+feat('health', '🩺', 'System Health', 'Check providers, storage, the cloud API and recent errors.', ['PARTIALLY IMPLEMENTED', 'Real checks from this browser: connection, provider test calls, storage use, cloud API reachability and an error log. Admin dashboards for all users, alerts and backups need the Worker (blocked by configuration).'], el => {
+  const draw = () => { const p = P(), used = Object.keys(localStorage).reduce((n, k) => n + (localStorage[k] || '').length, 0), provs = PL.filter(k => k === 'free' || (p.keys || {})[k]); el.innerHTML = `<div class="xbox"><p>Connection: <b>${HX.online() ? 'online' : 'offline'}</b></p><p>Storage used (approx.): <b>${(used / 1048576).toFixed(1)} MB</b> of about 5 MB</p><p>Cloud account: <b>${HX.cloud() ? 'connected' : 'not connected'}</b> ${HX.cloud() ? HX.btn('cl', 'Check API') : ''}</p><div id="cr"></div></div><div class="xbox"><b>Providers</b>${provs.map(k => `<div class="xrow"><span>${E(PN(k))}${p.prov === k ? ' (in use)' : ''}</span>${HX.btn('ping', 'Test', `data-k="${k}"`)}<span id="pg-${k}"></span></div>`).join('')}</div><div class="sec">Recent errors</div>` + (S('errs', []).slice(0, 15).map(x => `<div class="xrow"><small>${HX.when(x.t)} · ${E(x.m)}</small></div>`).join('') || HX.empty('No errors recorded.')) + `<div class="fl">${HX.btn('clr', 'Clear')}</div>`; };
+  HX.on(el, {
+    ping: async d => { const t0 = Date.now(), s = el.querySelector('#pg-' + d.k); try { const c = new AbortController(); await Promise.race([ask([{ role: 'user', content: 'Reply with OK' }], 'Reply with OK', d.k), new Promise((_, no) => setTimeout(() => no(Error('timed out after 20 s')), 20000))]); s.textContent = '✅ ' + (Date.now() - t0) + ' ms'; } catch (e) { s.textContent = '⚠️ ' + String(e.message).slice(0, 80); } },
+    cl: async () => { try { const r = await HX.api('/api/x/features'); el.querySelector('#cr').textContent = '✅ Cloud API answered'; } catch (e) { el.querySelector('#cr').textContent = '⚠️ ' + e.message; } },
+    clr: () => { SW('errs', []); draw(); }
+  }); draw();
+});
+
+/* ---- COMMAND PALETTE (Ctrl+K) ---- */
+const contentSearch = window.hxSearch;
+window.hxContentSearch = contentSearch;
+window.hxSearch = () => {
+  const cmds = [['New chat', () => { tab('chat'); newChat(); }], ['Search chats and saved content', () => contentSearch()], ['Open Response style', () => hxStyle()], ['All features', () => HX.go()]];
+  modal(`<h3>⌘ COMMAND PALETTE</h3><input class="in" id="xpq" placeholder="Type a feature, a command, a project, or 'task: buy milk'" maxlength="200" aria-label="Command palette" autocomplete="off"><div id="xpr" role="listbox"></div>`);
+  const q = $('xpq'), box = $('xpr'); let sel = 0, items = [];
+  const build = () => { const t = q.value.trim(), lo = t.toLowerCase(); items = [];
+    if (/^task:\s*\S/i.test(t)) items.push([`➕ Create task "${t.replace(/^task:\s*/i, '')}"`, () => { HX.save('task', { title: t.replace(/^task:\s*/i, '').slice(0, 200), data: { done: false, due: '' } }); toast('Task added to Command Center'); }]);
+    HX.order.filter(id => HX.allowed(id)).forEach(id => { const m = HX.mods[id]; if (!lo || (m.name + ' ' + m.desc).toLowerCase().includes(lo)) items.push([`${m.icon} ${m.name}`, () => HX.go(id), m.desc]); });
+    cmds.filter(c => !lo || c[0].toLowerCase().includes(lo)).forEach(c => items.push(['▶ ' + c[0], c[1]]));
+    if (lo) WS().p.filter(p => p.n.toLowerCase().includes(lo)).forEach(p => items.push(['📁 Project: ' + p.n, () => { tab('studio'); st('ws'); }]));
+    if (lo) S('skills', []).filter(s => s.on && s.name.toLowerCase().includes(lo)).forEach(s => items.push(['🧩 Skill: ' + s.name, () => HX.go('skills')]));
+    if (t.length > 1) items.push([`🔍 Search all content for "${t.slice(0, 40)}"`, () => { contentSearch(); setTimeout(() => { const i = $('xsq'); if (i) { i.value = t; $('xsg').click(); } }, 50); }]);
+    items = items.slice(0, 12); sel = Math.min(sel, items.length - 1); paint(); };
+  const paint = () => { box.innerHTML = ''; items.forEach(([label, , d], i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'xhit'; b.setAttribute('role', 'option'); b.setAttribute('aria-selected', i === sel); if (i === sel) b.style.borderColor = 'var(--c)'; b.innerHTML = E(label) + (d ? `<br><small>${E(d)}</small>` : ''); b.onclick = () => go(i); box.appendChild(b); }); };
+  const go = i => { const it = items[i]; if (!it) return; $('modal').classList.remove('on'); it[1](); };
+  q.oninput = () => { sel = 0; build(); }; q.onkeydown = e => { if (e.key === 'ArrowDown') { sel = Math.min(items.length - 1, sel + 1); paint(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); paint(); e.preventDefault(); } else if (e.key === 'Enter') go(sel); };
+  build(); q.focus();
+};
+const sb = document.querySelector('#sb .xm1[onclick="hxSearch()"]'); if (sb) sb.title = 'Command palette (Ctrl+K)';
+
+/* ---- STATUS REPORT ---- */
+const ALL = [['autopilot', 1], ['team', 2], ['screenu', 3], ['memory', 4], ['decide', 5], ['email', 6], ['calendar', 7], ['webop', 8], ['webhooks', 9], ['events', 10], ['video', 11], ['d3', 12], ['sitebuilder', 13], ['appbuilder', 14], ['audio', 15], ['deepresearch', 16], ['paper', 17], ['livedata', 18], ['graph', 19], ['monitor', 20], ['gateway', 21], ['skills', 22], ['plugins', 23], ['rooms', 24], ['personal', 25], ['recovery', 26], ['bench', 27], ['trust', 28], ['vault', 29]];
+const rows = () => [...ALL.map(([id, n]) => [n, ...P3.STAT[id]]), [30, '⌘ Command Palette (Ctrl+K)', 'PARTIALLY IMPLEMENTED', 'Searches features, commands, projects, skills and your content, and creates tasks. Runs in the browser; every item respects feature permissions.'], ['-', '🩺 Reliability layer', 'PARTIALLY IMPLEMENTED', 'In the browser: daily AI limit, retries with backoff, time limits, error log, health checks, task persistence. Server-side request IDs, health endpoint, queues and Durable Objects are blocked by configuration.'], ['-', '👑 Admin Control Center', 'BLOCKED BY CONFIGURATION', 'All admin actions must be authorized by the backend. Your Worker source is needed. The earlier Feature admin screen is unchanged.']];
+feat('status', '📋', 'Platform Status', 'The honest status of every platform feature.', ['PARTIALLY IMPLEMENTED', 'This list.'], el => {
+  el.innerHTML = `<p class="xm">Statuses are exact. Nothing is marked COMPLETE AND TESTED because every feature still lacks a server side that I could not inspect or deploy.</p>` + rows().map(([n, name, st, note]) => `<div class="xbox"><b>${n}. ${E(name)}</b><br><small><b>${E(st)}</b></small><br><small>${E(note)}</small></div>`).join('');
+});
+P3.rows = rows;
 })();
 </script>
 <script>
